@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.min.js';
 import { Battle } from './battle.js';
 import { CFG, STAGES, WAR } from './config.js';
-import { Farmers, Lord } from './models.js';
+import { Farmers, Lord, LS } from './models.js';
 import { mat, merge, P, phone, EARTH } from './shape.js';
 import { World, Birds, Bits, Guard } from './world.js';
 import * as snd from './audio.js';
@@ -50,7 +50,7 @@ function newRound(mode) {
   if (daily && !title) ST = { ...CFG, hits: 3, env: ['ripe', 'dusk', 'frost', 'snow', 'spring'][today() % 5], music: 'sneak', kinds: 'autumn', joke: true, goal: 'throw', backMin: 2.2, backMax: 6 };
   if (title) { ST.env = 'dusk'; ST.joke = true; ST.kinds = 'autumn'; }
   world.set(ST.env);
-  Object.assign(S, { mode, d: title ? 52 : CFG.distance, pressed: false, relT: -9, phase: 'back', pt: title ? 1.6 : backTime(), hits: 0, zones: 0, over: 0, thrown: null, photo: false, zoom: 0, stepT: 0, lz: 0, bell: 0, gun: false, guardT: 2.2, gi: 0, watchT: 0 });
+  Object.assign(S, { mode, d: title ? 36 : CFG.distance, pressed: false, relT: -9, phase: 'back', pt: title ? 1.6 : backTime(), hits: 0, zones: 0, over: 0, thrown: null, photo: false, zoom: 0, stepT: 0, lz: 0, bell: 0, gun: false, guardT: 2.2, gi: 0, watchT: 0 });
   farmers.reset(colsFor(), ST); lord.reset(); lord.straight = ST.env === 'gate'; birds.oz = 0; birds.land(); ball.visible = false;
   for (const g of guards) { g.g.visible = !!ST.guards && !title; g.st = 'idle'; g.k = 0; }
   B.className = mode; $('n').textContent = CFG.people; [...$('mud').children].forEach((e, i) => { e.className = ''; e.hidden = i >= ST.hits; }); $('mud').hidden = ST.goal !== 'throw' && ST.goal !== 'shoot'; $('bellIcon').hidden = true;
@@ -122,12 +122,12 @@ function toss(slope) {
 }
 function land() {
   const b = S.thrown; S.thrown = null; ball.visible = false;
-  const off = b.aim - lord.g.position.x, r = Math.abs(off), y = .28 + (1.58 + .32) * 1.7 + b.h;
+  const off = b.aim - lord.g.position.x, r = Math.abs(off), y = .28 + (1.58 + .32) * LS + b.h;
   const z = r < CFG.zoneCenter ? 0 : r < CFG.zoneShoulder ? 1 : r < CFG.zoneEdge ? 2 : 3;
   if (z === 3) { snd.play('miss', .8); bits.burst(b.aim, .4, S.lz, 6); call(t('miss')); return; }
   S.zones += [CFG.ptCenter, CFG.ptShoulder, CFG.ptEdge][z];
   $('mud').children[S.hits].className = 'hit'; S.hits++;
-  lord.splat(off, b.h / 1.7); snd.play(b.shot ? 'cue' : 'splat', 1); bits.burst(b.aim, y, S.lz + .8, 16, b.shot ? '#e9c77a' : undefined); call(t(['center', 'shoulder', 'edge'][z]));
+  lord.splat(off, b.h / LS); snd.play(b.shot ? 'cue' : 'splat', 1); bits.burst(b.aim, y, S.lz + .8, 16, b.shot ? '#e9c77a' : undefined); call(t(['center', 'shoulder', 'edge'][z]));
   if (S.hits >= ST.hits) {
     S.mode = 'win'; S.over = 0; S.pressed = false; lord.flee = .001; snd.play('neigh', .8); setTimeout(() => snd.play('gallop', .9), 420); hint('');
     return;
@@ -198,7 +198,7 @@ function step(dt) {
     const tx = near() && play ? Math.sin(now * .9) * CFG.sway : 0; lord.walkAmt = near() || ST.chase && S.phase === 'back' ? .22 : .05;
     lord.g.position.x += (tx - lord.g.position.x) * Math.min(1, dt * 3);
   }
-  if (S.thrown) { const b = S.thrown; b.t += dt / (b.shot ? .12 : CFG.ballFlight); if (b.t >= 1) land(); else { const k = b.t; ball.visible = true; const y1 = .28 + 1.9 * 1.7 + b.h; ball.position.set(b.x + (b.aim - b.x) * k, 1.5 + (y1 - 1.5) * k + Math.sin(k * Math.PI) * (b.shot ? 0 : 1.5), b.z * (1 - k) + (S.lz + .5) * k); ball.scale.setScalar(b.shot ? .35 : 1); ball.rotation.x += dt * 12; } }
+  if (S.thrown) { const b = S.thrown; b.t += dt / (b.shot ? .12 : CFG.ballFlight); if (b.t >= 1) land(); else { const k = b.t; ball.visible = true; const y1 = .28 + 1.9 * LS + b.h; ball.position.set(b.x + (b.aim - b.x) * k, 1.5 + (y1 - 1.5) * k + Math.sin(k * Math.PI) * (b.shot ? 0 : 1.5), b.z * (1 - k) + (S.lz + .5) * k); ball.scale.setScalar(b.shot ? .35 : 1); ball.rotation.x += dt * 12; } }
   if (S.mode === 'win' && !lord.flee) { // 和睦、または戦場を抜けた
     S.over += dt; if (ST.goal === 'peace') { lord.turn = Math.min(1, S.over / .6); lord.bow = Math.max(0, Math.min(1, (S.over - .9) * 2)); } else S.d = Math.max(3, S.d - dt * .8); if (S.over > 3.6) finish(true);
   } else if (S.mode === 'win') {

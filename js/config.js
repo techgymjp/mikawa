@@ -20,7 +20,7 @@ export const CFG = {
   sway: 0.9,             // 投げる場面で、馬が左右に動く幅
   flickMin: 28,          // はじいたと見なす最小の長さ（px）
 
-  zoneCenter: 0.3, zoneShoulder: 0.62, zoneEdge: 1.05, // 当たり判定の半径
+  zoneCenter: 0.27, zoneShoulder: 0.54, zoneEdge: 1.05, // 当たり判定の半径
   ptCenter: 1000, ptShoulder: 600, ptEdge: 300,        // 当たった場所の点
   ptPerson: 100,         // 残った人ひとりの点
 

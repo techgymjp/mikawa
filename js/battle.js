@@ -44,11 +44,11 @@ export class Battle {
     const L = this.lord.g.position, ld = Math.hypot(L.x - this.ax, L.z - this.az), canL = this.lordIn && this.st.goal !== 'escape' && ld < WAR.range + 2 && ((L.x - this.ax) * dx + (L.z - this.az) * dz) / ld > .6;
     A.forEach((u, i) => {
       const aim = canL && i % 2 === 0 ? null : E.length ? E[i % Math.min(E.length, 7)].u : undefined, tx = aim ? aim.px : aim === null ? L.x : u.px + dx * 11, tz = aim ? aim.pz : aim === null ? L.z : u.pz + dz * 11;
-      u.face = Math.atan2(tx - u.px, tz - u.pz); u.stabT = 0; u.cdt = .6; this.shoot(u.px, 1.2, u.pz, tx, aim === null ? 3.2 : .9, tz, .22, 0); if (i < 8) this.bits.burst(u.px + dx * .7, 1.25, u.pz + dz * .7, 2, '#dcd8cf', .7, 2.3, -.5);
+      u.face = Math.atan2(tx - u.px, tz - u.pz); u.stabT = 0; u.cdt = .6; this.shoot(u.px, 1.2, u.pz, tx, aim === null ? 2.6 : .9, tz, .22, 0); if (i < 8) this.bits.burst(u.px + dx * .7, 1.25, u.pz + dz * .7, 2, '#dcd8cf', .7, 2.3, -.5);
       if (aim) this.hurt(aim, 2, .12 + i * .01); if (aim === null) hitLord = true;
     });
     snd.play('gun', .9); setTimeout(() => snd.play('gun', .5, 1.15), 70);
-    if (hitLord && this.lordCd <= 0) { this.lordCd = 2.6; this.hits++; this.lord.splatShot(); this.bits.burst(L.x, 3.4, L.z + .6, 16, '#e9c77a'); snd.play('cue', 1); this.ui.pip(this.hits); this.scare = 0; if (this.hits >= this.st.hits) { this.end(true); this.lord.g.rotation.y = PI; this.lord.flee = .001; snd.play('neigh', .8); setTimeout(() => snd.play('gallop', .9), 400); } }
+    if (hitLord && this.lordCd <= 0) { this.lordCd = 2.6; this.hits++; this.lord.splatShot(); this.bits.burst(L.x, 2.8, L.z + .5, 16, '#e9c77a'); snd.play('cue', 1); this.ui.pip(this.hits); this.scare = 0; if (this.hits >= this.st.hits) { this.end(true); this.lord.g.rotation.y = PI; this.lord.flee = .001; snd.play('neigh', .8); setTimeout(() => snd.play('gallop', .9), 400); } }
   }
   shoot(x, y, z, X, Y, Z, d, arc) { const s = this.shots[this.si++ % this.nShot]; Object.assign(s, { x, y, z, X, Y, Z, d, arc, t: 0 }); }
   hurt(u, n, wait = 0) {

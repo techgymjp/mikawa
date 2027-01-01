@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.min.js';
+import { headParts, jingasa } from './people.js';
 import { merge, mat, fine, textured, P, phone, NOISE, STRAW, EARTH, WOOD, HAIR, FABRIC, GOLD } from './shape.js';
 
 const r = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
@@ -243,7 +244,7 @@ export class Bits {
 // 家康の左右に立つ足軽。わら束を付けた人は、実は門徒
 export class Guard {
   constructor(scene, x, friend) {
-    this.friend = friend; this.x = x; const g = this.g = new T.Group(); g.scale.setScalar(1.55); scene.add(g);
+    this.friend = friend; this.x = x; const g = this.g = new T.Group(); g.scale.setScalar(1.3); scene.add(g);
     const M = (l, p, par) => { const o = new T.Mesh(merge(l), fine); o.position.set(...p); o.castShadow = true; par.add(o); return o; }, lac = '#2c2622', cl = friend ? '#4a5a6c' : '#6a3a30';
     M([...[-1, 1].flatMap(k => [[P.loft([[k * .1, .78, 0, .1, .11], [k * .11, .55, 0, .09, .1], [k * .115, .4, 0, .06, .065]], 9), cl, , , , FABRIC], [P.loft([[k * .115, .42, 0, .055, .062], [k * .115, .25, -.01, .058, .07], [k * .115, .08, 0, .04, .046], [k * .115, .03, .02, .045, .07], [k * .115, .0, .05, .045, .09]], 9), '#332c28', , , , FABRIC]])], [0, 0, 0], g);
     const t = this.t = new T.Group(); t.position.y = .78; g.add(t);
@@ -252,8 +253,8 @@ export class Guard {
       [P.cyl(.014, .016, 2.9, 6), '#54402f', [.23, .6, .3], , , WOOD], [P.loft([[0, 2.02, 0, .014, .01], [0, 2.1, 0, .024, .01], [0, 2.3, 0, .003, .003]], 6), '#c9ced2', [.23, 0, .3], , , GOLD],
       ...(friend ? [[P.loft([[0, 1.95, 0, .03, .03], [0, 1.75, 0, .09, .09], [0, 1.5, 0, .11, .11], [0, 1.38, 0, .09, .09]], 8), '#d3b262', [.23, 0, .3], , , STRAW], [P.cyl(.045, .045, .04, 8), '#8a6d35', [.23, 1.88, .3], , , STRAW]] : []),
     ], [0, 0, 0], t);
-    const h = this.h = new T.Group(); h.position.y = .5; t.add(h); h.scale.setScalar(1.15);
-    M([[P.sculpt(14, 10, (x, y, z) => [x * .11 * (y < 0 ? 1 + y * .3 : 1), y * .145, z * .13 + Math.max(0, z) * .02 * Math.exp(-(x * x + (y + .1) ** 2) * 28)]), '#c4946c', [0, .14, 0]], ...[-1, 1].flatMap(k => [[P.ball(.018, 7, 5), '#efe6da', [k * .042, .15, .112], , [1.1, .8, .6]], [P.ball(.01, 6, 5), '#100b09', [k * .041, .15, .122]], [P.box(.05, .012, .014), '#1a120f', [k * .043, .18, .12], [0, k * .3, friend ? -k * .15 : k * .3]]]), [P.loft([[0, .2, 0, .25, .25], [0, .22, 0, .25, .25], [0, .3, 0, .1, .1], [0, .34, 0, .01, .01]], 16), '#26211f', , , , GOLD]], [0, 0, 0], h);
+    const h = this.h = new T.Group(); h.position.y = .5; t.add(h); h.scale.setScalar(.92);
+    M([...headParts(), ...jingasa()], [0, 0, 0], h);
     this.st = 'idle'; this.pt = 0; this.k = 0;
   }
   update(dt, t, z) {
