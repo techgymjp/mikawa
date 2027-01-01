@@ -48,7 +48,11 @@ dl{display:flex;text-align:center;gap:6px}dl div{flex:1;min-width:0}dt{font-size
 h3{font-size:17px;border-top:2px solid #e3c98b;padding-top:12px}#howView p{font-size:15px}
 @media(min-aspect-ratio:17/20){#titleView{padding-top:4vh}h1{white-space:normal;font-size:min(4vw,8.5vh);padding-inline:70px}:lang(ja) h1{font-size:min(7.5vw,14vh)}}
 @media(max-height:620px) and (orientation:landscape){
- #result .card{width:min(100%,680px);grid-template-columns:auto minmax(0,1fr);gap:8px 20px}#result .card>*{grid-column:2}#result #photo{grid-column:1;grid-row:1/7;width:min(30vw,56vh)}#result .main{min-height:50px}
- .menu{width:min(100%,560px);grid-template-columns:1.4fr 1fr 1fr;align-items:end}.menu .main{grid-column:auto;min-height:50px}
+ #result .card{width:min(100%,680px);grid-template-columns:auto minmax(0,1fr);gap:8px 20px}#result .card>*{grid-column:2}#result #photo{grid-column:1;grid-row:1/8;width:min(30vw,56vh)}#result .main{min-height:50px}
+ .menu{width:min(100%,700px);grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;align-items:end}.menu .main{grid-column:auto;min-height:50px}
 }
 @media(prefers-reduced-motion:reduce){#call.pop{animation-timing-function:steps(1)}.bump{animation:none}}
+#intro{background:linear-gradient(#22305a22,#22305aa6);align-items:flex-end}#intro .card{margin:auto auto 0}#iText{font-size:17px;line-height:1.75}
+#list{list-style:none;padding:0;display:grid;gap:8px}#list button{width:100%;display:flex;align-items:center;gap:12px;text-align:start;background:#fff;box-shadow:none;border:2px solid #e3c98b}
+#list button:disabled{opacity:.45;cursor:default}#list i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;line-height:28px;font-size:15px}#list span{flex:1;min-width:0;line-height:1.3}#list b{font-variant-numeric:tabular-nums;color:var(--red)}
+#again:not(.main){background:var(--straw)}#bellIcon svg{width:22px;animation:ring .22s infinite alternate ease-in-out}@keyframes ring{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
