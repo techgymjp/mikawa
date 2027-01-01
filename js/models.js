@@ -5,7 +5,7 @@ import { P, merge, mat, fine, phone, SKIN, CLOTH, GOLD, STRAW, HAIR, WOOD, FABRI
 const col = new T.Color();
 // ---- 農民 ----
 // 姿勢の数字の並び（正面は +z）
-const K = ['y', 'pitch', 'roll', 'yaw', 'bend', 'hipL', 'hipR', 'kneeL', 'kneeR', 'armL', 'outL', 'armR', 'outR', 'nod', 'look', 'fx', 'fy', 'fz', 'hat', 'spR', 'spL', 'bub', 'dk', 'bale'];
+const K = ['y', 'pitch', 'roll', 'yaw', 'bend', 'hipL', 'hipR', 'kneeL', 'kneeR', 'armL', 'outL', 'armR', 'outR', 'nod', 'look', 'fx', 'fy', 'fz', 'hat', 'spR', 'spL', 'bub', 'dk', 'bale', 'sp', 'th'];
 const I = Object.fromEntries(K.map((k, i) => [k, i]));
 const pose = o => { const a = new Float32Array(K.length); a[I.hat] = 1; a[I.fx] = -1.5; a[I.fy] = .06; for (const k in o) a[I[k]] = o[k]; return a; };
 const PI = Math.PI;
@@ -53,6 +53,21 @@ const faceBits = (s = 1) => [
   ]),
 ];
 const mud = (c, a, b) => (x, y) => { col.set(c); const k = Math.min(1, Math.max(0, (a - y) / (a - b))); return '#' + col.lerp(new T.Color('#4a3523'), k * .85).getHexString(); };
+// 松平方の足軽の、ちがう部分だけ
+function foeParts(flagMat) {
+  const lac = '#2b2624';
+  return {
+    torso: [merge([
+      [P.loft([[0, -.06, 0, .175, .135], [0, .08, 0, .17, .13], [0, .24, 0, .19, .14], [0, .36, 0, .2, .14], [0, .44, -.005, .13, .09], [0, .48, -.01, .05, .05]], 14), lac, , , , 3], ...[.0, .1, .2, .3].map(y => [P.cyl(.196, .192, .012, 14, true), '#7a5a34', [0, y, 0], , [1, 1, .74], FABRIC]),
+      ...[0, 1, 2, 3, 4, 5].map(i => [P.box(.17, .2, .02), lac, [Math.sin(i * PI / 3) * .18, -.16, Math.cos(i * PI / 3) * .145], [-.22, i * PI / 3, 0, 'YXZ'], , WOOD]), [P.loft([[0, .4, .02, .05, .045], [0, .52, .01, .05, .05]], 8), '#b98560'],
+    ]), 1],
+    hat: [merge([[P.loft([[0, .2, 0, .27, .27], [0, .21, 0, .275, .275], [0, .3, 0, .16, .16], [0, .385, 0, .05, .05], [0, .4, 0, .004, .004]], 16), '#26211f', , , , WOOD], [P.cyl(.274, .274, .014, 16, true), '#8d6a35', [0, .212, 0], , , FABRIC]]), 1],
+    spear: [merge([[P.cyl(.014, .017, 2.7, 6), '#54402f', [0, .45, 0], , , WOOD], [P.loft([[0, 1.78, 0, .012, .008], [0, 1.86, 0, .024, .009], [0, 2.08, 0, .002, .002]], 6), '#d5dade', , , , GOLD]]), 1],
+    bale: [merge([[P.loft([[0, -.3, 0, .12, .1], [0, -.05, 0, .07, .07], [0, .2, 0, .13, .1], [0, .34, 0, .03, .03]], 9), '#e0bd62', , , , STRAW], [P.cyl(.078, .078, .05, 9, true), '#8a6d35', [0, -.04, 0], , , STRAW]]), 1],
+    cloth: [(() => { const g = new T.PlaneGeometry(.34, .9, 3, 5); g.translate(.18, 1.6, 0); return g; })(), 1, new T.MeshLambertMaterial({ color: '#e4dccb', side: T.DoubleSide })],
+    pole: [merge([[P.cyl(.01, .013, 1.7, 5), '#3a2f28', [0, 1.2, 0], , , WOOD], [P.cyl(.008, .008, .36, 5), '#3a2f28', [.17, 2.05, 0], [0, 0, PI / 2], , WOOD]]), 1],
+  };
+}
 function farmerParts() {
   const flag = (() => {
     const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
@@ -97,6 +112,7 @@ function farmerParts() {
     pole: [merge([[P.cyl(.014, .018, 2.25, 6), '#8b8a55', [0, 1.12, 0], , , WOOD], [P.cyl(.01, .01, .56, 5), '#8b8a55', [.25, 2.2, 0], [0, 0, PI / 2], , WOOD]]), 1],
     cloth: [cloth, 1, new T.MeshLambertMaterial({ map: flag, side: T.DoubleSide })],
     sprout: [merge((phone ? [0, 1.5, 3, 4.5] : [0, .7, 1.5, 2.4, 3.3, 4.1, 5, 5.7]).map((a, i) => blade(a, .22 + i % 3 * .05, i % 2 ? '#7fae3a' : '#55862c'))), 2],
+    spear: [merge([[P.cyl(.02, .024, 2.3, 7), '#9a9a5e', [0, .35, 0], , , WOOD], [P.cone(.021, .22, 6), '#d9d3a0', [0, 1.6, 0], , , WOOD], ...[-.3, .1, .5, .9].map(y => [P.cyl(.027, .027, .025, 7), '#7d7c48', [0, y, 0], , , WOOD])]), 1],
     daikon: [merge([[P.loft([[0, .05, 0, .03, .03], [0, 0, 0, .048, .048], [0, -.18, 0, .045, .045], [0, -.34, .01, .022, .022], [0, -.42, .02, .004, .004]], 9), '#e8e6da'], ...[0, 1.3, 2.6, 3.9, 5.2].map(a => [P.loft([[0, .04, 0, .008, .008], [0, .16, .05, .022, .008], [0, .26, .12, .03, .006], [0, .3, .17, .004, .003]], 5), '#567a34', , [0, a, 0]])]), 1],
     bale: [merge([[P.loft([[0, -.33, 0, .1, .1], [0, -.3, 0, .17, .17], [0, -.15, 0, .2, .2], [0, .15, 0, .2, .2], [0, .3, 0, .17, .17], [0, .33, 0, .1, .1]], 14), '#c0a366', , [0, 0, PI / 2], , STRAW], ...[-.2, 0, .2].map(x => [P.cyl(.205, .205, .025, 14, true), '#7c6436', [x, 0, 0], [0, 0, PI / 2], , STRAW])]), 1],
     bubble: [merge([[P.ball(.055, 10, 8), '#e4f6ff']]), 1, new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .6 })],
@@ -109,9 +125,9 @@ const CLOTHES = ['#4a5870', '#80604a', '#747b76', '#94714f', '#67636f', '#7d7a5e
 const PANTS = ['#283650', '#54453a', '#424c48', '#6a614e'];
 
 export class Farmers {
-  constructor(scene) {
-    this.n = CFG.people; this.parts = {};
-    const parts = farmerParts();
+  constructor(scene, n = CFG.people, foe = false) {
+    this.n = n; this.foe = foe; this.parts = {};
+    const parts = farmerParts(); if (foe) Object.assign(parts, foeParts());
     for (const k in parts) {
       const [g, mul, m = mat] = parts[k];
       const im = new T.InstancedMesh(g, m, this.n * mul);
@@ -120,9 +136,9 @@ export class Farmers {
     }
     this.list = Array.from({ length: this.n }, (_, i) => ({ i, cur: new Float32Array(K.length), vel: new Float32Array(K.length), tgt: new Float32Array(K.length) }));
     for (const f of this.list) {
-      col.set(CLOTHES[f.i * 5 % CLOTHES.length]); this.parts.torso.setColorAt(f.i, col);
+      col.set(foe ? ['#6d3b33', '#5d3a36', '#75463a'][f.i % 3] : CLOTHES[f.i * 5 % CLOTHES.length]); this.parts.torso.setColorAt(f.i, col);
       this.parts.arm.setColorAt(f.i * 2, col); this.parts.arm.setColorAt(f.i * 2 + 1, col);
-      col.set(PANTS[f.i * 3 % PANTS.length]); this.parts.thigh.setColorAt(f.i * 2, col); this.parts.thigh.setColorAt(f.i * 2 + 1, col);
+      col.set(foe ? '#3a3431' : PANTS[f.i * 3 % PANTS.length]); this.parts.thigh.setColorAt(f.i * 2, col); this.parts.thigh.setColorAt(f.i * 2 + 1, col);
     }
     this.failN = Math.random() * 5 | 0;
     this.reset(5);
@@ -138,7 +154,7 @@ export class Farmers {
       f.lag = Math.random() * CFG.stopLagMax; f.spot = .04 + Math.random() * CFG.spotSpread;
       f.ph = Math.random() * .5; f.size = .93 + Math.random() * .16;
       f.hasHat = (f.i * 7) % 5 < 2; f.hasFlag = (f.i * 3 + r) % 4 === 0;
-      f.state = 'on'; f.moving = false; f.exit = 0; f.throwT = 0; f.ex = 0; f.ez = 0; f.kind = null; f.fail = null;
+      f.act = null; f.hitT = 0; f.straw = false; f.state = 'on'; f.moving = false; f.exit = 0; f.throwT = 0; f.ex = 0; f.ez = 0; f.kind = null; f.fail = null;
       f.cur[I.yaw] = PI; f.cur[I.hat] = 1; f.vel.fill(0);
     }
     this.pick();
@@ -168,6 +184,7 @@ export class Farmers {
       return;
     }
     if (f.state === 'fallen') { g.set(FALLEN); g[I.yaw] = PI + f.side * .5; if (f.exit < .28) { g[I.pitch] = .2; g[I.hipL] = -1.2; g[I.kneeL] = 2.1; g[I.kneeR] = 1.9; g[I.hipR] = -.9; g[I.y] = -.34; } return; }
+    if (f.act) return this.fight(f, g, t, h);
     if (mode === 'truce') { g.set(POSES.chat); g[I.yaw] = PI; g[I.armL] = g[I.armR] = -.1; g[I.outL] = g[I.outR] = .05; g[I.bend] = .75; g[I.nod] = .3; return; }
     if (mode === 'joy') {
       g.set(POSES.chat); g[I.yaw] = PI + h(t * 3 + f.ph * 9) * .7; g[I.y] = Math.abs(h(t * 8 + f.ph * 12)) * .32;
@@ -202,6 +219,15 @@ export class Farmers {
     else if (f.kind === 'stomp') { g[I.yaw] = f.side * 1.4; const w = h(t * 5 + f.ph * 9); g[I.hipL] = -Math.max(0, w) * .6; g[I.kneeL] = Math.max(0, w) * .8; g[I.hipR] = -Math.max(0, -w) * .6; g[I.kneeR] = Math.max(0, -w) * .8; }
     else { g[I.yaw] = f.side * 1.25; g[I.armR] += h(t * 6 + f.ph * 9) * .35; g[I.nod] += h(t * 5 + f.ph * 12) * .12; }
   }
+  // 合戦の動き
+  fight(f, g, t, h) {
+    g.set(POSES.chat); g[I.yaw] = f.face; g[I.sp] = 1; g[I.armL] = -1.15; g[I.outL] = -.35; g[I.armR] = -.75; g[I.outR] = .12; g[I.fx] = .08; g[I.fy] = this.foe ? .2 : .25; g[I.nod] = -.05; g[I.bale] = f.straw ? 1 : 0;
+    if (f.act === 'run' || f.act === 'flee') { this.walk(g, f.run, .78); g[I.bend] = f.act === 'flee' ? .45 : .25; if (f.act === 'flee') { g[I.sp] = 0; g[I.armL] = -2.5 + h(t * 14 + f.i); g[I.armR] = -2.5 - h(t * 14 + f.i); } }
+    else if (f.act === 'stab') { const k = Math.sin(Math.min(1, f.stabT / .34) * PI); g[I.th] = k; g[I.bend] = .2 + k * .3; g[I.hipL] = -.35 - k * .45; g[I.kneeL] = .4 + k * .3; g[I.hipR] = .3 + k * .3; g[I.armL] -= k * .3; g[I.armR] -= k * .6; }
+    else { g[I.bend] = .18 + h(t * 2.2 + f.ph * 9) * .03; g[I.hipL] = -.35; g[I.kneeL] = .4; g[I.hipR] = .22; g[I.kneeR] = .2; g[I.y] = -.04; }
+    if (f.hitT > 0) { g[I.bend] -= .5; g[I.nod] = -.4; }
+  }
+  show(v) { for (const k in this.parts) this.parts[k].visible = v; this.hidden = !v; }
   walk(g, p, a) {
     const s = Math.sin(p), c = Math.cos(p);
     g[I.hipL] = s * a - .25; g[I.hipR] = -s * a - .25; g[I.kneeL] = .35 + Math.max(0, c) * .8; g[I.kneeR] = .35 + Math.max(0, -c) * .8; g[I.y] = -.04 + Math.abs(c) * .04;
@@ -226,7 +252,7 @@ export class Farmers {
     }
     // だれも使っていない道具は描かない
     const any = fn => this.list.some(f => f.state !== 'gone' && fn(f.cur, f));
-    A.sprout.visible = any(c => c[I.spR] > .05 || c[I.spL] > .05); A.daikon.visible = any(c => c[I.dk] > .3); A.bale.visible = any(c => c[I.bale] > .3); A.bubble.visible = any(c => c[I.bub] > .05); A.ball.visible = any((c, f) => f.holdBall);
+    A.spear.visible = any(c => c[I.sp] > .4); A.sprout.visible = any(c => c[I.spR] > .05 || c[I.spL] > .05); A.daikon.visible = any(c => c[I.dk] > .3); A.bale.visible = any(c => c[I.bale] > .3); A.bubble.visible = any(c => c[I.bub] > .05); A.ball.visible = any((c, f) => f.holdBall);
     for (const k in A) A[k].instanceMatrix.needsUpdate = true;
   }
   hide(i) { for (const k in this.parts) { const p = this.parts[k], n = p.count / this.n; for (let j = 0; j < n; j++) p.setMatrixAt(i * n + j, ZERO); } }
@@ -237,7 +263,8 @@ export class Farmers {
     ms.makeScale(s, s, s); base.multiply(ms);
     A.shadow.setMatrixAt(i, off(mA, base, 0, .035, 0));
     // 旗（体の向きとは別に動く）
-    if (f.hasFlag || f.fail === 'flag' || f.fail === 'fish') {
+    if (this.foe) { if (f.i % 3 === 0 && f.state === 'on') { off(mA, base, 0, .05, -.2); rot(mA, c[I.fx], 0, 0); A.pole.setMatrixAt(i, mA); A.cloth.setMatrixAt(i, mA); } else { A.pole.setMatrixAt(i, ZERO); A.cloth.setMatrixAt(i, ZERO); } }
+    else if (f.hasFlag || f.fail === 'flag' || f.fail === 'fish') {
       off(mA, base, .24, c[I.fy], f.fail === 'flag' ? -.3 : .05); rot(mA, c[I.fx], f.fail === 'flag' ? 0 : .25, c[I.fz]); A.pole.setMatrixAt(i, mA); A.cloth.setMatrixAt(i, mA);
     } else { A.pole.setMatrixAt(i, ZERO); A.cloth.setMatrixAt(i, ZERO); }
     off(root, base, 0, c[I.y], 0); rot(root, c[I.pitch], 0, c[I.roll]);
@@ -256,7 +283,8 @@ export class Farmers {
       if (j) { mA2.copy(mA); if (f.holdBall) A.ball.setMatrixAt(i, off(mB, mA, 0, -.62, .02)); else A.ball.setMatrixAt(i, ZERO); }
     }
     off(mA, hip, 0, .49, 0); rot(mA, c[I.nod], c[I.look], 0); ms.makeScale(1.14, 1.14, 1.14); mA.multiply(ms); A.head.setMatrixAt(i, mA);
-    if (f.hasHat || c[I.hat] > 1.3) { const k = c[I.hat]; off(mB, mA, 0, (1 - k) * .24, 0); ms.makeScale(k, k, k); mB.multiply(ms); A.hat.setMatrixAt(i, mB); } else A.hat.setMatrixAt(i, ZERO);
+    if (f.hasHat || this.foe || c[I.hat] > 1.3) { const k = c[I.hat]; off(mB, mA, 0, (1 - k) * .24, 0); ms.makeScale(k, k, k); mB.multiply(ms); A.hat.setMatrixAt(i, mB); } else A.hat.setMatrixAt(i, ZERO);
+    if (c[I.sp] > .4) { off(mB, hip, .1, .16, .22 + c[I.th] * .75); rot(mB, PI / 2 - .1 - c[I.bend], -.06, 0); A.spear.setMatrixAt(i, mB); } else A.spear.setMatrixAt(i, ZERO);
     if (c[I.dk] > .3) { off(mB, mA2, 0, -.56, .05); rot(mB, -1.2, 0, .3); A.daikon.setMatrixAt(i, mB); } else A.daikon.setMatrixAt(i, ZERO);
     if (c[I.bale] > .3) A.bale.setMatrixAt(i, off(mB, hip, 0, .6, -.2)); else A.bale.setMatrixAt(i, ZERO);
     const b = c[I.bub]; if (b > .05) { off(mB, mA, .025, .1, .16 + b * .045); ms.makeScale(b, b, b); mB.multiply(ms); A.bubble.setMatrixAt(i, mB); } else A.bubble.setMatrixAt(i, ZERO);
@@ -342,7 +370,7 @@ export class Lord {
     });
     this.reset();
   }
-  reset() { this.turn = 0; this.bow = 0; this.shake = 0; this.flee = 0; this.g.position.set(0, .28, 0); this.g.rotation.set(0, PI, 0); this.splats.forEach(s => s.visible = false); this.hits = 0; }
+  reset() { this.turn = 0; this.bow = 0; this.shake = 0; this.flee = 0; this.g.position.set(0, .28, 0); this.g.rotation.set(0, PI, 0); this.riding = 0; this.splats.forEach(s => { s.visible = false; s.scale.setScalar(1); }); this.hits = 0; }
   // 当たった場所に泥を残す。dx は画面の左右
   splat(dx, dy) {
     const s = this.splats[this.hits++]; if (!s) return;
@@ -359,13 +387,16 @@ export class Lord {
     this.ears[0].rotation.z = .2 + e; this.ears[1].rotation.z = -.2 + e; this.ears[0].rotation.x = this.ears[1].rotation.x = cue ? -.4 : 0;
     this.neck.rotation.x = cue ? -.18 : f ? .2 + Math.sin(t * 20) * .1 : Math.sin(t * 1.1) * .05 + .06;
     this.mark.visible = cue; if (cue) this.mark.scale.setScalar(1.7 + Math.sin(t * 40) * .2);
+    if (this.riding) { this.walkAmt = .5 * this.riding; this.g.position.y = .05 + Math.abs(Math.sin(t * 7)) * .12 * this.riding; }
     this.tail.rotation.x = f ? 1 : .1; this.tail.rotation.z = Math.sin(t * 2.3) * .25;
-    for (let i = 0; i < 4; i++) this.legs[i].rotation.x = f > .5 ? Math.sin(t * 19 + (i < 2 ? 0 : 2.2) + i % 2 * .5) * .9 : Math.sin(t * 2.2 + i * 2) * this.walkAmt;
+    for (let i = 0; i < 4; i++) this.legs[i].rotation.x = f > .5 ? Math.sin(t * 19 + (i < 2 ? 0 : 2.2) + i % 2 * .5) * .9 : Math.sin(t * (this.riding > .5 ? 12 : 2.2) + i * 2) * this.walkAmt;
     if (f) {
       this.flee += dt;
       if (f < .5) { this.g.rotation.z = Math.sin(t * 30) * .03; this.g.position.y = .28 + Math.sin(f / .5 * PI) * .9; }
       else { this.g.rotation.z = 0; const v = f - .5; this.g.position.z -= dt * (4 + v * 9); if (!this.straight) { this.g.position.x += dt * (1 + v * 2); this.g.rotation.y = PI - .25; } this.g.position.y = .28 + Math.abs(Math.sin(t * 9.5)) * .35; }
     }
   }
-  walkAmt = .05; straight = false; bow = 0;
+  // 弾がよろいに当たった跡
+  splatShot() { const s = this.splats[this.hits++]; if (s) { s.position.set((this.hits - 2) * .1, .3, .2); s.rotation.set(0, 0, 0); s.scale.setScalar(.3); s.visible = true; } this.shake = 1; }
+  riding = 0; walkAmt = .05; straight = false; bow = 0;
 }

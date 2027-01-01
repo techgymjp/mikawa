@@ -171,7 +171,8 @@ c=mix(c,fc,smoothstep(fn.x,fn.y,d));gl_FragColor=vec4(c,1.);
     }
     const spots = [], tall = e.crop === 'ripe' || e.crop === 'reed', sx = phone ? 1.05 : .8, sz = phone ? 1.15 : .82;
     for (let z = 3; z < 54; z += sz) for (let x = -23; x <= 23; x += sx) { if (Math.abs(Math.abs(x) - 10.5) < .9) continue; if (phone && Math.abs(x) > 10) continue; if (tall && Math.abs(x) < 4.6 && Math.random() < (e.crop === 'ripe' ? 1 : .8)) continue; spots.push([x + r(-.08, .08), z + r(-.08, .08), r(.8, 1.2)]); }
-    if (tall) for (let i = 0; i < (phone ? 150 : 420); i++) spots.push([r(-26, 26), r(-7, -2.4), r(.8, 1.2)]);
+    if (phone && e.crop === 'reed') { let k = 0; const q = spots.filter(() => k++ % 2); spots.length = 0; spots.push(...q); }
+    if (tall) for (let i = 0; i < (phone ? e.crop === 'reed' ? 60 : 150 : 420); i++) spots.push([r(-26, 26), r(-7, -2.4), r(.8, 1.2)]);
     if (e.crop === 'ripe') for (let z = 3; z < 54; z += sz) for (let x = -4; x <= 4; x += sx) if (Math.random() < .5) spots.push([x, z, .2]);
     const bm = this.blade ||= textured(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })), im = new T.InstancedMesh(merge(parts), bm, spots.length);
     spots.forEach(([a, b, s], i) => { m.makeRotationY(r(0, 6)); m.scale(sc.set(s, s, s)); m.setPosition(a, 0, b); im.setMatrixAt(i, m); });
@@ -186,8 +187,8 @@ c=mix(c,fc,smoothstep(fn.x,fn.y,d));gl_FragColor=vec4(c,1.);
     if (!e.water || !this.reflect || (phone && this.nf++ % 2)) return;
     const c = this.mcam; c.fov = cam.fov; c.aspect = cam.aspect; c.near = .5; c.far = 300; c.updateProjectionMatrix(); c.position.copy(cam.position); c.position.y *= -1; c.lookAt(hide.look.x, -hide.look.y, hide.look.z); c.updateMatrixWorld();
     this.u.mvp.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
-    const gl = this.gl, sh = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; this.water.visible = false; for (const o of hide.list) o.visible = false;
-    gl.setRenderTarget(this.rt); gl.render(this.scene, c); gl.setRenderTarget(null); this.water.visible = true; for (const o of hide.list) o.visible = true; gl.shadowMap.autoUpdate = sh;
+    const gl = this.gl, sh = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; this.water.visible = false; const was = hide.list.map(o => o.visible); for (const o of hide.list) o.visible = false;
+    gl.setRenderTarget(this.rt); gl.render(this.scene, c); gl.setRenderTarget(null); this.water.visible = true; hide.list.forEach((o, i) => { o.visible = was[i]; }); gl.shadowMap.autoUpdate = sh;
   }
   size(w, h) { const k = phone ? .42 : .6; this.rt.setSize(Math.max(64, w * k | 0), Math.max(64, h * k | 0)); this.nf = 0; }
 }

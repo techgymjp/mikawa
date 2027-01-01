@@ -36,16 +36,20 @@
   <div class="stat"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M12 1 23 13Q12 17 1 13Z"/></svg><b id="n">30</b></div>
   <div class="stat" id="bellIcon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a2 2 0 0 1 2 2c3 1 5 4 5 8v5l2 3H3l2-3v-5c0-4 2-7 5-8a2 2 0 0 1 2-2Z"/></svg></div>
   <div class="stat" id="dist"><b id="d">60</b><small>m</small></div>
+  <div class="stat" id="bar2" hidden><i></i></div>
+  <div class="stat" id="vol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 12h-5v10H9V12H4z"/></svg></div>
   <div id="mud" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
 <p id="hint" aria-live="polite"></p>
 <p id="call" aria-live="polite"></p>
+<div id="stick" hidden><i></i></div>
 <div id="bubbles" dir="ltr" aria-hidden="true"></div>
 
 <section id="titleView">
   <h1 data-t="title"></h1>
   <div class="menu">
     <button id="start" class="main" disabled><span data-t="start"></span><i id="bar"></i></button>
+    <button id="war" class="main" disabled data-t="battle"></button>
     <button id="daily" disabled data-t="daily"></button>
     <button id="pick" disabled data-t="stages"></button>
     <button id="how" data-t="how"></button>
@@ -69,6 +73,7 @@
   <div class="card">
     <h2 id="iTitle"></h2>
     <p id="iText"></p>
+    <p id="iGoal"></p>
     <button id="iGo" class="main" data-t="go"></button>
   </div>
 </section>
@@ -84,7 +89,7 @@
 <section id="howView" class="sheet" hidden>
   <div class="card">
     <h2 data-t="how"></h2>
-    <ul><li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h5"></li><li data-t="h6"></li><li id="pc" data-t="pc" hidden></li></ul>
+    <ul><li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h5"></li><li data-t="bhow"></li><li class="pc" data-t="pc" hidden></li><li class="pc" data-t="bpc" hidden></li></ul>
     <h3 data-t="old"></h3>
     <p data-t="story"></p><p data-t="truth"></p>
     <button id="back" class="main" data-t="home"></button>

@@ -36,9 +36,24 @@ export const STAGES = [
   { env: 'ripe', music: 'sneak', kinds: 'autumn', joke: true, goal: 'throw' },
   { env: 'dusk', music: 'sneak', chant: .5, kinds: 'autumn', joke: true, goal: 'throw', bell: .6, backMin: 2.6, backMax: 5 },
   { env: 'frost', music: 'sneak', kinds: 'winter', joke: true, goal: 'throw', guards: true, backMin: 4, backMax: 7 },
-  { env: 'fort', music: 'battle', kinds: 'winter', deadly: true, goal: 'throw', backMin: 2.4, backMax: 5 },
-  { env: 'snow', music: 'battle', chant: .35, kinds: 'winter', deadly: true, goal: 'shoot', hits: 2, gun: .6, backMin: 2, backMax: 5 },
-  { env: 'gate', music: 'battle', kinds: 'winter', deadly: true, goal: 'throw', chase: .8, backMin: 2.6, backMax: 5 },
-  { env: 'fog', music: 'battle', chant: .5, kinds: 'winter', deadly: true, goal: 'reach', guards: true, backMin: 2.8, backMax: 5.5, watch: 1.6 },
+  // 合戦。waves は [この z より奥へ進むと出る, 人数, そのうち弓, わら束の家来]
+  { env: 'fort', music: 'battle', battle: true, goal: 'fort', waves: [[40, 8, 0, 0], [24, 11, 3, 0], [8, 12, 4, 2]] },
+  { env: 'snow', music: 'battle', chant: .3, battle: true, goal: 'lord', hits: 2, waves: [[40, 9, 0, 0], [30, 12, 3, 2], [20, 13, 4, 0]] },
+  { env: 'gate', music: 'battle', battle: true, goal: 'lord', hits: 3, waves: [[40, 10, 2, 0], [28, 12, 4, 0], [16, 14, 4, 3]] },
+  { env: 'fog', music: 'battle', chant: .45, battle: true, goal: 'escape', waves: [[40, 11, 2, 0], [27, 13, 4, 2], [12, 14, 4, 0], [-2, 14, 5, 0]] },
   { env: 'spring', music: 'peace', chant: .6, kinds: 'spring', goal: 'peace', watch: 2.2 },
 ];
+
+// 合戦の数字
+export const WAR = {
+  speed: 3.4, foeSpeed: 2.1,      // 一揆勢と敵の速さ
+  hp: 3, foeHp: 4,                // 倒れるまでの回数
+  hit: .52, foeHit: .54,          // 当たる割合
+  reach: 1.35,                    // やりの届く距離
+  volleyCd: 5.5, range: 11.5,     // 一斉に放つ間隔（秒）と届く距離
+  waveWait: 6,                    // 敵が少ない時、次の波までの秒
+  arrowWarn: 1.35, arrowR: 1.7,   // 矢の印が出てから落ちるまで（秒）と、その広さ
+  fearR: 6.2, fear: .5,           // 家康が近いと味方がひるむ距離と、ひるみやすさ
+  fence: 170,                     // 柵の丈夫さ
+  ptFoe: 30, ptHit: 500,          // 敵ひとり、家康への命中の点
+};

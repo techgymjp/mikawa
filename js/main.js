@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.min.js';
-import { CFG, STAGES } from './config.js';
+import { Battle } from './battle.js';
+import { CFG, STAGES, WAR } from './config.js';
 import { Farmers, Lord } from './models.js';
 import { mat, merge, P, phone, EARTH } from './shape.js';
 import { World, Birds, Bits, Guard } from './world.js';
@@ -12,7 +13,7 @@ const $ = id => document.getElementById(id), B = document.body;
 $('lang').innerHTML = LANGS.map(l => `<option value="${l}" lang="${l}">${nameOf(l)}</option>`).join('');
 setLang(detect()); $('lang').value = lang();
 $('lang').onchange = e => { setLang(e.target.value, true); stageList(); };
-$('pc').hidden = phone; // スマホでは PC の操作を出さない
+document.querySelectorAll('.pc').forEach(e => { e.hidden = phone; }); // スマホでは PC の操作を出さない
 
 // ---- 描画。スマホは画素数と苗を減らす ----
 const gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false });
@@ -22,6 +23,11 @@ gl.toneMapping = T.ACESFilmicToneMapping; if (!phone) { gl.shadowMap.enabled = t
 const world = new World(scene, gl);
 const farmers = new Farmers(scene), lord = new Lord(scene), birds = new Birds(scene), bits = new Bits(scene), guards = [new Guard(scene, -2.9, false), new Guard(scene, 2.9, true)];
 const ball = new T.Mesh(merge([[P.sculpt(9, 7, (x, y, z) => { const k = .11 * (1 + .15 * Math.sin(x * 7 + y * 5 + z * 6)); return [x * k, y * k, z * k]; }), '#3f2b1b', , , , EARTH]]), mat); ball.visible = false; scene.add(ball);
+const war = new Battle(scene, farmers, lord, bits, {
+  hint: k => { hint(k); clearTimeout(hintT); hintT = setTimeout(() => hint(''), 2600); }, count: () => count(), pip: n => { if ($('mud').children[n - 1]) $('mud').children[n - 1].className = 'hit'; },
+  bar: k => { $('bar2').firstElementChild.style.transform = `scaleX(${k.toFixed(2)})`; }, join: u => say(u, '♪', 1.6), photo: () => { if (!S.photo && war.t > 4) S.shot = true; },
+  end: won => { clearTimeout(hintT); hint(won ? ST.goal === 'escape' ? 'through' : 'bwin' : 'blose'); joy(0, 0); snd.play(won ? 'win' : 'lose', .9); }, finish: won => { S.zones = war.killed * WAR.ptFoe + war.hits * WAR.ptHit; finish(won); },
+}); let hintT;
 let W = 1, H = 1;
 const colsFor = () => W / H < .85 ? 5 : 8;
 function size() { W = innerWidth; H = innerHeight; gl.setPixelRatio(ratio); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); world.size(W * ratio, H * ratio); dirty = 2; }
@@ -38,6 +44,7 @@ const near = () => S.d <= CFG.throwDistance;
 const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 function newRound(mode) {
+  war.stop(); clearTimeout(hintT);
   const title = mode === 'title';
   ST = { ...CFG, hits: CFG.hitsToWin, ...STAGES[title ? 7 : stage] }; rand = daily && !title ? seeded(today()) : Math.random;
   if (daily && !title) ST = { ...CFG, hits: 3, env: ['ripe', 'dusk', 'frost', 'snow', 'spring'][today() % 5], music: 'sneak', kinds: 'autumn', joke: true, goal: 'throw', backMin: 2.2, backMax: 6 };
@@ -48,12 +55,21 @@ function newRound(mode) {
   for (const g of guards) { g.g.visible = !!ST.guards && !title; g.st = 'idle'; g.k = 0; }
   B.className = mode; $('n').textContent = CFG.people; [...$('mud').children].forEach((e, i) => { e.className = ''; e.hidden = i >= ST.hits; }); $('mud').hidden = ST.goal !== 'throw' && ST.goal !== 'shoot'; $('bellIcon').hidden = true;
   hint(mode === 'play' ? 'hold' : ''); $('call').className = ''; farmers.list.forEach(f => f.holdBall = false);
-  snd.setAmbient(['fort', 'snow', 'fog', 'gate'].includes(ST.env) ? 'wind' : 'frogs'); snd.music(title ? 'title' : ST.music, title ? 0 : ST.chant || 0); camera(0, true);
+  snd.setAmbient(['fort', 'snow', 'fog', 'gate'].includes(ST.env) ? 'wind' : 'frogs'); snd.music(title ? 'title' : ST.music, title ? 0 : ST.chant || 0);
+  const bt = ST.battle && !title; for (const k of ['vol', 'bar2']) $(k).hidden = !bt; if (bt) {
+    $('bar2').hidden = ST.goal === 'lord'; $('mud').hidden = ST.goal !== 'lord'; war.start(ST); farmers.update(.03, 0, 0, '');
+    if (mode === 'play') { S.mode = 'battle'; B.className = 'battle'; hint('bmove'); hintT = setTimeout(() => { hint({ fort: 'bfort', lord: 'blord', escape: 'bescape' }[ST.goal]); hintT = setTimeout(() => hint(''), 3200); }, 3200); snd.play('yell', .7); snd.frogs(.25); }
+  }
+  camera(0, true);
 }
 let hintKey = '';
 function hint(k) { if (k === hintKey) return; hintKey = k; if (k) $('hint').textContent = t(k); $('hint').className = k ? 'on' : ''; }
 function call(text) { const e = $('call'); e.textContent = text; e.className = ''; void e.offsetWidth; e.className = 'pop'; }
 
+// 合戦の指：置いた所から、なぞった向きへ進む
+let jx = 0, jy = 0;
+function joy(x, y, show) { war.joyX = x; war.joyZ = y; $('stick').hidden = !show; if (show) { $('stick').style.transform = `translate(${jx}px,${jy}px)`; $('stick').firstElementChild.style.transform = `translate(${x * 42}px,${y * 42}px)`; } }
+const keys = {}; const keyJoy = () => joy((keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0));
 // ---- 指 ----
 const pts = [];
 function press() {
@@ -66,14 +82,16 @@ function release() {
 }
 const tp = $('touch'); let pid = null;
 tp.addEventListener('pointerdown', e => {
+  if (S.mode === 'battle' && pid !== null) { war.volley(0, 1); return; } // 2本目の指でも放てる
   if (pid !== null || e.button > 0) return; e.preventDefault(); snd.unlock(); pid = e.pointerId; try { tp.setPointerCapture(pid); } catch { /* なくても動く */ }
-  pts.length = 0; pts.push([e.clientX, e.clientY, e.timeStamp]); press();
+  pts.length = 0; pts.push([e.clientX, e.clientY, e.timeStamp]); S.t0 = e.timeStamp; if (S.mode === 'battle') { jx = e.clientX; jy = e.clientY; joy(0, 0, true); } press();
 });
-tp.addEventListener('pointermove', e => { if (e.pointerId === pid) { pts.push([e.clientX, e.clientY, e.timeStamp]); if (pts.length > 40) pts.shift(); } });
+tp.addEventListener('pointermove', e => { if (e.pointerId === pid) { pts.push([e.clientX, e.clientY, e.timeStamp]); if (pts.length > 40) pts.shift(); if (S.mode === 'battle') { let x = (e.clientX - jx) / 42, y = (e.clientY - jy) / 42; const l = Math.hypot(x, y); if (l > 1) { jx += (x - x / l) * 42; jy += (y - y / l) * 42; x /= l; y /= l; } joy(x, y, true); } } });
 const up = e => {
   if (e.pointerId !== pid) return; pid = null;
   const a = pts.find(p => e.timeStamp - p[2] < 180) || pts[pts.length - 1];
   const dx = e.clientX - a[0], dy = a[1] - e.clientY;
+  if (S.mode === 'battle') { joy(0, 0); if (e.type === 'pointerup' && e.timeStamp - S.t0 < 280 && Math.hypot(dx, dy) > CFG.flickMin) war.volley(dx, dy); return; }
   if (e.type === 'pointerup' && dy > CFG.flickMin && dy > Math.abs(dx) * .6) toss(dx / dy);
   release();
 };
@@ -81,14 +99,15 @@ tp.addEventListener('pointerup', up); tp.addEventListener('pointercancel', up);
 tp.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('touchmove', e => { if (!e.target.closest('.sheet')) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
+  if (S.mode === 'battle') { if (/Arrow|Space/.test(e.code)) e.preventDefault(); snd.unlock(); if (e.code === 'Space' && !e.repeat) war.volley(0, 1); keys[e.code] = true; keyJoy(); return; }
   if (S.mode !== 'play') return;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { snd.unlock(); press(); } }
   if (e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) { snd.unlock(); toss(null); release(); } }
 });
-addEventListener('keyup', e => { if (e.code === 'Space') release(); });
-addEventListener('blur', release);
+addEventListener('keyup', e => { if (keys[e.code]) { keys[e.code] = false; keyJoy(); } if (e.code === 'Space') release(); });
+addEventListener('blur', () => { release(); for (const k in keys) keys[k] = false; joy(0, 0); });
 let hidden = false;
-document.addEventListener('visibilitychange', () => { hidden = document.hidden; pid = null; release(); snd.sleep(hidden); last = 0; });
+document.addEventListener('visibilitychange', () => { hidden = document.hidden; pid = null; joy(0, 0); release(); snd.sleep(hidden); last = 0; });
 
 // 泥だんごを投げる。slope は、はじいた向き（null はまっすぐ）
 function toss(slope) {
@@ -145,6 +164,7 @@ function guardStep(dt) {
 }
 function step(dt) {
   S.time += dt;
+  if (S.mode === 'battle') { war.step(dt); const v = war.cd <= 0; if (v !== S.vol) { S.vol = v; $('vol').className = v ? 'stat on' : 'stat'; if (v && war.t > 7 && !S.taught) { S.taught = true; hint('bvol'); clearTimeout(hintT); hintT = setTimeout(() => hint(''), 2600); } } return; }
   const play = S.mode === 'play', now = S.time;
   if (S.mode === 'title') { // 題名の画面では、お手本が動く
     const go = S.phase === 'back'; if (go !== S.pressed) { S.pressed = go; if (go) S.pressT = now; else S.relT = now; }
@@ -217,6 +237,7 @@ function bubbles(dt) {
 const look = new T.Vector3();
 function camera(dt, snap) {
   const frozen = S.phase === 'watch' || S.phase === 'turn';
+  if (war.on) { war.camera(cam, look, dt, W / H > .85, snap); return; }
   S.zoom += ((frozen ? 1 : 0) - S.zoom) * (snap ? 1 : Math.min(1, dt * 5));
   const wide = W / H > .85, z = gz(), k = S.zoom, back = z + farmers.depth;
   cam.fov = wide ? 40 : 50;
@@ -228,27 +249,27 @@ function camera(dt, snap) {
 // ---- 結果 ----
 function photo() { // 家康の頭から下を、縦長に切り取る
   const c = $('photo'), g = gl.domElement, x = c.getContext('2d'), w = Math.min(g.width, g.height * .8), h = w * 1.25;
-  pv.set(lord.g.position.x, 6, S.lz).project(cam);
+  if (war.on) pv.set(0, 1, war.az - 7).project(cam); else pv.set(lord.g.position.x, 6, S.lz).project(cam);
   x.drawImage(g, (g.width - w) / 2, Math.max(0, Math.min(g.height - h, (1 - pv.y) / 2 * g.height - h * .06)), w, h, 0, 0, c.width, c.height); S.photo = true;
 }
 let res = null;
 const scores = (() => { try { return JSON.parse(store.get('mikawa.stages')) || {}; } catch { return {}; } })();
-const opened = i => i === 0 || scores[i - 1] > 0;
+const opened = i => i === 0 || STAGES[i].battle || scores[i - 1] > 0;
 function finish(won) {
   const n = farmers.alive, score = won ? n * CFG.ptPerson + S.zones : 0, k = daily ? `d${today()}` : stage, best = Math.max(score, scores[k] || 0);
   scores[k] = best; store.set('mikawa.stages', JSON.stringify(scores)); res = { won, n, score, d: Math.max(1, Math.round(S.d - CFG.throwDistance)) };
-  $('rTitle').textContent = t(!won ? 'lose' : ST.goal === 'peace' ? 'peace' : ST.goal === 'reach' ? 'through' : 'win'); $('rN').textContent = `${n}/${CFG.people}`; $('rS').textContent = score; $('rB').textContent = best;
+  $('rTitle').textContent = t(ST.battle ? won ? ST.goal === 'escape' ? 'through' : 'bwin' : 'blose' : !won ? 'lose' : ST.goal === 'peace' ? 'peace' : ST.goal === 'reach' ? 'through' : 'win'); $('rN').textContent = `${n}/${CFG.people}`; $('rS').textContent = score; $('rB').textContent = best;
   const last = !daily && stage === STAGES.length - 1, nx = won && !daily && !last; $('next').hidden = !nx; $('again').className = nx ? '' : 'main';
   $('photo').hidden = !S.photo; $('rTruth').hidden = !(won && last); $('result').hidden = false; $('result').scrollTop = 0;
   S.mode = 'result'; B.className = 'over'; hint(''); snd.frogs(.3); snd.level(.7); stageList();
 }
 const place = () => daily ? `${t('daily')} ${new Date().getMonth() + 1}/${new Date().getDate()}` : t('s' + (stage + 1));
-const shareText = () => `${document.title}｜${place()}\n${res.won ? `${t('left')} ${res.n}/${CFG.people}・${t('score')} ${res.score}` : t('shareLose', { d: res.d })} #techgym`;
+const shareText = () => `${document.title}｜${place()}\n${res.won ? `${t('left')} ${res.n}/${CFG.people}・${t('score')} ${res.score}` : ST.battle ? t('blose') : t('shareLose', { d: res.d })} #techgym`;
 function stageList() {
   $('list').innerHTML = STAGES.map((_, i) => `<li><button data-i="${i}" ${opened(i) ? '' : 'disabled'}><i>${i + 1}</i><span>${t('s' + (i + 1))}</span><b>${scores[i] || ''}</b></button></li>`).join('');
 }
 // 場面の前に、実際の話を短く見せる
-function intro(i) { daily = false; stage = i; for (const k of ['result', 'pickView']) $(k).hidden = true; newRound('intro'); hint(''); snd.level(.6); snd.frogs(.2); $('iTitle').textContent = t('s' + (i + 1)); $('iText').textContent = t('t' + (i + 1)); $('intro').hidden = false; }
+function intro(i) { daily = false; stage = i; for (const k of ['result', 'pickView']) $(k).hidden = true; newRound('intro'); hint(''); snd.level(.6); snd.frogs(.2); $('iTitle').textContent = t('s' + (i + 1)); $('iText').textContent = t('t' + (i + 1)); $('iGoal').hidden = !STAGES[i].battle; $('iGoal').textContent = STAGES[i].battle ? t({ fort: 'bfort', lord: 'blord', escape: 'bescape' }[STAGES[i].goal]) : ''; $('intro').hidden = false; }
 $('share').onclick = async () => {
   snd.play('tap');
   if (phone && navigator.share) { try { await navigator.share({ text: shareText(), url: CFG.url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -258,6 +279,7 @@ const tap = f => () => { snd.unlock(); snd.play('tap'); f(); };
 const go = () => { snd.unlock(); snd.play('start', .8); for (const k of ['result', 'intro', 'pickView']) $(k).hidden = true; newRound('play'); };
 $('start').onclick = tap(() => { let i = 0; while (i < STAGES.length - 1 && scores[i] > 0) i++; intro(i); });
 $('next').onclick = tap(() => intro(stage + 1)); $('iGo').onclick = go; $('again').onclick = go;
+$('war').onclick = tap(() => { const b = STAGES.map((s, i) => s.battle ? i : -1).filter(i => i >= 0); intro(b.find(i => !(scores[i] > 0)) ?? b[3]); });
 $('daily').onclick = () => { daily = true; go(); };
 $('pick').onclick = tap(() => { stageList(); $('pickView').hidden = false; });
 $('list').onclick = e => { const b = e.target.closest('button'); if (b) tap(() => intro(+b.dataset.i))(); };
@@ -281,19 +303,19 @@ function frame(now) {
   // 重い端末では、画素数を下げて軽くする
   if (raw < .2) { seen++; if (raw > .024) slow++; if (seen >= 90) { if (slow > 40) { if (gl.shadowMap.enabled && ratio <= 1.25) { gl.shadowMap.enabled = false; world.sun.castShadow = false; } else if (ratio > 1) { ratio = Math.max(1, ratio - .25); size(); } else if (world.reflect) world.reflect = false; else if (ratio > .75) { ratio = .75; size(); } } seen = slow = 0; } }
 }
-const hide = { look, list: [farmers.parts.shadow, world.snow] };
+const hide = { look, list: [farmers.parts.shadow, war.foes.parts.shadow, world.snow] };
 function draw(dt) {
   step(dt);
   const mode = S.mode === 'win' && ST.goal === 'peace' ? S.over > .6 ? 'truce' : '' : S.mode === 'win' && S.over > .5 && lord.flee ? 'joy' : near() && S.mode === 'play' ? 'ready' : '';
-  farmers.update(dt, S.time, gz(), mode); lord.update(dt, S.time, S.phase === 'cue' && !lord.flee && S.mode !== 'win'); if (ST.guards) for (const g of guards) g.update(dt, S.time, S.lz); birds.update(dt, S.time); bits.update(dt);
+  if (war.on) { farmers.update(dt, S.time, 0, ''); war.foes.update(dt, S.time, 0, ''); } else farmers.update(dt, S.time, gz(), mode); lord.update(dt, S.time, S.phase === 'cue' && !lord.flee && S.mode !== 'win'); if (ST.guards) for (const g of guards) g.update(dt, S.time, S.lz); birds.update(dt, S.time); bits.update(dt);
   camera(dt); bubbles(dt); const d = Math.ceil(S.d); if (d !== S.sd) $('d').textContent = S.sd = d;
   cam.updateMatrixWorld(); world.update(dt, S.time, cam, hide); gl.render(scene, cam);
   if (S.shot) { S.shot = false; photo(); }
 }
-window.__mikawa = { gl, scene, world, guards, intro, go, snd, setStage(i, d = false) { stage = i; daily = d; }, get ST() { return ST; }, S, farmers, lord, draw, newRound, toss, press, release, finish, cam, size };
+window.__mikawa = { gl, scene, world, war, joy, guards, intro, go, snd, setStage(i, d = false) { stage = i; daily = d; }, get ST() { return ST; }, S, farmers, lord, draw, newRound, toss, press, release, finish, cam, size };
 
 stageList(); W = innerWidth; H = innerHeight; newRound('title'); size(); camera(0, true); for (let i = 0; i < 20; i++) farmers.update(.03, i * .03, gz(), '');
 gl.compile(scene, cam); requestAnimationFrame(frame);
 // 音と題字がそろってから、始められるようにする
 await Promise.all([snd.prepareAudio(p => { $('bar').style.transform = `scaleX(${p})`; }), Promise.race([document.fonts?.load('20px Dela', '家康'), new Promise(r => setTimeout(r, 3000))]).catch(() => {})]);
-$('bar').style.opacity = 0; for (const k of ['start', 'daily', 'pick']) $(k).disabled = false; snd.level(.7); B.dataset.ready = 1;
+$('bar').style.opacity = 0; for (const k of ['start', 'war', 'daily', 'pick']) $(k).disabled = false; snd.level(.7); B.dataset.ready = 1;
