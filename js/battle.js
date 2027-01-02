@@ -20,7 +20,7 @@ export class Battle {
     this.on = false;
   }
   start(st) {
-    Object.assign(this, { st, on: true, grip: 0, slow: 1, t: 0, cx: 0, cz: 46, joyX: 0, joyZ: 0, cd: 0, hits: 0, killed: 0, wave: 0, lordIn: false, lordCd: 0, scare: 0, fenceHp: WAR.fence, over: 0, won: null, shotT: 0, clashT: 0, alive: this.farmers.n, arrowT: 3, idle: 0, sx: 0, sz: 1.5, warned: false });
+    Object.assign(this, { st, on: true, grip: 0, slow: 1, slowed: false, hintAt: -9, t: 0, cx: 0, cz: 46, joyX: 0, joyZ: 0, cd: 0, hits: 0, killed: 0, wave: 0, lordIn: false, lordCd: 0, scare: 0, fenceHp: WAR.fence, over: 0, won: null, shotT: 0, clashT: 0, alive: this.farmers.n, arrowT: 3, idle: 0, sx: 0, sz: 1.5, warned: false });
     const F = this.farmers.list; this.g.visible = true; this.foes.show(true); this.foes.reset(5); this.fence.visible = st.goal === 'fort'; this.fence.rotation.x = 0;
     F.forEach((u, i) => { const a = i * 2.4, d = .72 * Math.sqrt(i + .5); u.px = Math.cos(a) * d * 1.15; u.pz = this.cz + Math.sin(a) * d; this.fit(u, 0, WAR.hp); u.face = PI; u.x = u.px; u.ex = 0; u.dz = u.pz; }); this.ax = 0; this.az = this.cz;
     for (const u of this.foes.list) { u.state = 'gone'; u.side = 1; }
@@ -67,6 +67,7 @@ export class Battle {
     if (this.won !== null) { this.over += dt; if (this.over > (this.won ? 3.2 : 2.4)) { this.ui.finish(this.won); return; } }
     // 囲みの場面では、組みついた敵が多いほど足が遅くなる
     this.slow = st.block ? Math.max(WAR.slowMin, 1 - this.grip * st.block) : 1;
+    if (this.slow < .7 && !this.slowed && this.won === null && this.t > 10 && this.t - this.hintAt > 2.6) { this.slowed = true; this.hintAt = this.t; this.ui.hint('bslow'); }
     const jl = Math.hypot(this.joyX, this.joyZ), moving = jl > .15 && this.won === null;
     if (moving) { const k = Math.min(1, jl) / jl * WAR.speed * this.slow * dt; this.cx = Math.max(-7.5, Math.min(7.5, this.cx + this.joyX * k)); this.cz = Math.max(st.goal === 'fort' ? -6.6 : -24, Math.min(50, this.cz + this.joyZ * k)); this.dir = Math.atan2(this.joyX, this.joyZ);
       // 置いて行きすぎない
@@ -82,7 +83,7 @@ export class Battle {
     if (this.lordIn && this.won === null) {
       const back = this.lordCd > 0, dx = this.ax - L.x, dz = this.az - L.z, d = Math.hypot(dx, dz) || 1, want = back ? 13 : 5.5, s = d > want + .5 ? 1 : d < want - .5 ? -1 : 0, sp = back ? 4 : st.goal === 'escape' ? 1.9 : 2.3;
       L.x += dx / d * s * sp * dt; L.z += dz / d * s * sp * dt; L.x = Math.max(-8, Math.min(8, L.x)); const to = Math.atan2(dx, dz); this.lord.g.rotation.y += (near(to, this.lord.g.rotation.y) - this.lord.g.rotation.y) * Math.min(1, dt * 3); this.lord.riding = s ? 1 : .15;
-      if (d < 9 && !this.warned) { this.warned = true; this.ui.hint('bfear'); snd.play('neigh', .6); }
+      if (d < 9 && !this.warned && this.t - this.hintAt > 2.6) { this.warned = true; this.hintAt = this.t; this.ui.hint('bfear'); snd.play('neigh', .6); }
       for (const u of A) if (u.state === 'on' && !u.fear && u.side === 0 && Math.hypot(u.px - L.x, u.pz - L.z) < WAR.fearR && Math.random() < dt * WAR.fear) u.fear = r(1, 1.8);
     }
     if (!this.lordIn && !this.lord.flee) this.lord.riding = 0;

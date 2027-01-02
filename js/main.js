@@ -281,7 +281,7 @@ function stageList() {
   $('list').innerHTML = STAGES.map((_, i) => `<li><button data-i="${i}" ${opened(i) ? '' : 'disabled'}><i>${i + 1}</i><span>${t('s' + (i + 1))}</span><b>${opened(i) ? scores[i] || '' : LOCK}</b></button></li>`).join('');
 }
 // 場面の前に、実際の話を短く見せる
-function intro(i) { daily = false; stage = i; for (const k of ['result', 'pickView']) $(k).hidden = true; newRound('intro'); hint(''); snd.level(.6); snd.frogs(.2); put($('iTitle'), t('s' + (i + 1))); put($('iText'), t('t' + (i + 1))); $('iGoal').hidden = !STAGES[i].battle; put($('iGoal'), STAGES[i].battle ? t({ fort: 'bfort', lord: 'blord', escape: 'bescape' }[STAGES[i].goal]) : ''); $('intro').hidden = false; }
+function intro(i) { daily = false; stage = i; for (const k of ['result', 'pickView']) $(k).hidden = true; newRound('intro'); hint(''); snd.level(.6); snd.frogs(.2); put($('iTitle'), t('s' + (i + 1))); put($('iText'), t('t' + (i + 1)) + (STAGES[i].block ? (['ja', 'zh-Hant'].includes(lang()) ? '' : ' ') + t('bslow') : '')); $('iGoal').hidden = !STAGES[i].battle; put($('iGoal'), STAGES[i].battle ? t({ fort: 'bfort', lord: 'blord', escape: 'bescape' }[STAGES[i].goal]) : ''); $('intro').hidden = false; }
 $('share').onclick = async () => {
   snd.play('tap');
   if (phone && navigator.share) { try { await navigator.share({ text: shareText(), url: CFG.url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
