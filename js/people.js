@@ -146,22 +146,42 @@ export const lordArmor = () => {
   for (const [x, y, l, b] of [[-.235, -.0, .68, .1], [-.2, .035, .42, .02]]) L.push(limb([x, y - .03, .1], [x - .06, y - .12 - b, .1 - l], [[0, .014, .022], [.5, .0145, .0225], [.97, .013, .02], [1, .008, .012]], '#15100f', PLATE), [P.cyl(.036, .036, .008, 18), '#3b2f22', [x + .003, y - .026, .112], [PI / 2 - .15, 0, 0], , PLATE], limb([x, y - .025, .115], [x + .03, y + .01, .115 + l * .27], [[0, .012, .017], [.5, .0125, .0175], [1, .0115, .016]], '#2a2320', FABRIC, (w, y) => 1 + .07 * Math.sin(y * 260)), [P.ball(.016), G2, [x + .03, y + .01, .12 + l * .27], , [.8, 1.1, .5], SG]);
   return L;
 };
+// 家康の頭。顔とひも、いつものかぶと、シダの葉のかぶとの3つに分けて返す
 export const lordHead = () => {
   const cut = (g, f) => { const p = g.attributes.position, ix = []; for (let i = 0; i < g.index.count; i += 3) { const t = [0, 1, 2].map(j => g.index.getX(i + j)); if (t.every(j => f(p.getX(j), p.getY(j), p.getZ(j)))) ix.push(...t); } g.setIndex(ix); return g; };
   const inv = (g, u) => { if (!u) return g; const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } const n = g.attributes.normal; for (let i = 0; i < n.array.length; i++) n.array[i] *= -1; return g; };
   const bowl = (r, lo) => P.sculpt(40, 26, (x, y, z) => { const Y = Math.max(y, lo); return [x * .1155 * r * (y < lo ? .98 : 1), (Y > 0 ? Math.pow(Y, .88) : Y) * .118 * r, z * (z > 0 ? .139 : .152) * r]; });
-  return [...headParts(FAIR, false, true),
+  // しころ。段ごとに重ね、ひもでつなぐ
+  const neck = (c1, c2, inside, K, lace) => [
+    ...[1, 0].map(u => Array.from({ length: 5 }, (_, i) => [inv(cut(P.cyl(1, 1.06, 1, 44, true), (x, y, z) => z < .5 - i * .06), u), u ? inside : i % 2 ? c1 : c2, [0, .18 - i * .031, -.012 - i * .006], [.1, 0, 0], [.1205 + i * .0125 - u * .002, .038, .146 + i * .0115 - u * .002], u ? FABRIC : K])).flat(),
+    ...Array.from({ length: 4 }, (_, i) => Array.from({ length: 17 }, (_, j) => { const a = PI * .36 + j / 16 * PI * 1.28; return [P.box(.005, .016, .004), lace, [Math.sin(a) * (.1275 + i * .0128), .165 - i * .031 - Math.cos(a) * .012, -.012 - i * .006 + Math.cos(a) * (.154 + i * .0118)], [0, a, 0], , FABRIC]; })).flat()];
+  const brim = (c, K) => [P.sculpt(36, 8, (x, y, z) => { const q = Math.max(0, z); return [x * .122, y * .006 - .012 * q * q - .02 * x * x, z > 0 ? q ** .7 * .05 + .116 * Math.sqrt(1 - x * x * .93) : z * .02 + .1 * Math.sqrt(1 - x * x * .93)]; }), c, [0, .207, -.002], , , K];
+  const wing = (k, c, K) => [P.sculpt(14, 9, (x, y, z) => [x * .006, y * .036 * (1 + z * .2), z * .032]), c, [k * .131, .186, .058], [0, k * .75, 0], , K];
+  const gold = [
     // 頭形（ずなり）のかぶと。一枚板をかぶせた形で、飾りは付けない
     [bowl(1, -.1), G, [0, .203, -.002], , , SG], [cut(bowl(1.022, -.05), (x, y, z) => Math.abs(x) < .04 && z > -.13), G, [0, .203, -.002], , , SG],
-    [P.sculpt(36, 8, (x, y, z) => { const q = Math.max(0, z); return [x * .122, y * .006 - .012 * q * q - .02 * x * x, z > 0 ? q ** .7 * .05 + .116 * Math.sqrt(1 - x * x * .93) : z * .02 + .1 * Math.sqrt(1 - x * x * .93)]; }), G, [0, .207, -.002], , , SG],
+    brim(G, SG),
     [P.loft([[0, .203, -.002, .1185, .1415], [0, .21, -.002, .1195, .1425], [0, .217, -.002, .117, .14]], 40), G2, , , , SG],
-    // しころ 五段
-    ...[1, 0].map(u => Array.from({ length: 5 }, (_, i) => [inv(cut(P.cyl(1, 1.06, 1, 44, true), (x, y, z) => z < .5 - i * .06), u), u ? '#4a3518' : i % 2 ? G : '#d69d37', [0, .18 - i * .031, -.012 - i * .006], [.1, 0, 0], [.1205 + i * .0125 - u * .002, .038, .146 + i * .0115 - u * .002], u ? FABRIC : SG])).flat(),
-    ...Array.from({ length: 4 }, (_, i) => Array.from({ length: 17 }, (_, j) => { const a = PI * .36 + j / 16 * PI * 1.28; return [P.box(.005, .016, .004), BK, [Math.sin(a) * (.1275 + i * .0128), .165 - i * .031 - Math.cos(a) * .012, -.012 - i * .006 + Math.cos(a) * (.154 + i * .0118)], [0, a, 0], , FABRIC]; })).flat(),
-    ...[-1, 1].flatMap(k => [[P.sculpt(14, 9, (x, y, z) => [x * .006, y * .036 * (1 + z * .2), z * .032]), G, [k * .131, .186, .058], [0, k * .75, 0], , SG],
-      // かぶとのひも
-      [P.loft([[k * .104, .2, .03, .006, .006], [k * .103, .1, .04, .006, .006], [k * .078, .03, .07, .0058, .0058], [k * .03, -.004, .1, .0058, .0058], [0, -.008, .108, .006, .006]], 8), '#e0d8c6', , , , FABRIC], [P.loft([[0, -.01, .108, .006, .006], [k * .022, -.005, .118, .011, .006], [k * .034, -.018, .12, .011, .006], [0, -.014, .112, .005, .005]], 8), '#e0d8c6', , , , FABRIC], [P.loft([[0, -.012, .11, .006, .006], [k * .016, -.045, .118, .006, .006], [k * .018, -.075, .12, .008, .008]], 7), '#e0d8c6', , , , FABRIC]]),
+    ...neck(G, '#d69d37', '#4a3518', SG, BK), wing(-1, G, SG), wing(1, G, SG),
   ];
+  // 大黒頭巾（だいこくずきん）の形の黒いかぶとに、金のシダの葉
+  const U = '#1b1a1d', leaf = [];
+  for (const k of [-1, 1]) {
+    const at = t => [k * (.012 + .2 * t - .035 * t * t), .03 + .25 * t - .07 * t * t, .012 * Math.sin(t * 3) - .03 * t * t], n = 11;
+    leaf.push([P.loft(Array.from({ length: 9 }, (_, i) => [...at(i / 8), .0055 * (1 - i / 11), .005]), 8), G, , , , SG]);
+    for (let i = 0; i <= n; i++) { const t = .1 + i / n * .9, p = at(t), d = at(Math.min(1.05, t + .04)), o = at(t - .04), ang = Math.atan2(d[0] - o[0], d[1] - o[1]), L = .078 * Math.sin(Math.min(1, .3 + t * .9) * PI * .86) ** .7 + .016;
+      for (const q of i === n ? [0] : [-1, 1]) leaf.push([P.sculpt(8, 6, (x, y, z) => [x * .0125 * (1 - y * .45) * (1 + .12 * Math.cos(y * 9)), (y + 1) * .5 * L, z * .0035 + Math.abs(x) * .003]), q > 0 ? G : '#d09a36', p, [-.1, 0, -(ang + q * 1.02)], , SG]); }
+  }
+  const fern = [
+    [P.sculpt(44, 30, (x, y, z) => { const a = Math.atan2(x, z), Y = Math.max(y, -.1), puff = 1 + .17 * Math.exp(-(((Y - .5) / .3) ** 2)) + .016 * Math.cos(a * 12) * sm(.15, .5, Y) * sm(1, .7, Y); return [x * .1165 * puff, (Y > 0 ? .135 * Math.pow(Y, .82) : Y * .118) , z * (z > 0 ? .139 : .154) * puff]; }), U, [0, .203, -.002], , , PLATE],
+    brim(U, PLATE), [P.loft([[0, .203, -.002, .1185, .1415], [0, .212, -.002, .1205, .1435], [0, .221, -.002, .118, .141]], 40), G2, , , , SG],
+    ...neck(U, '#232126', '#14100f', PLATE, '#2c3f63'), wing(-1, U, PLATE), wing(1, U, PLATE),
+    ...xf(leaf, [0, .225, .158], new T.Quaternion()), [P.sculpt(16, 12, (x, y, z) => [x * .024, y * .027, z * .012]), G, [0, .25, .156], , , SG], [P.cyl(.012, .012, .006, 16), '#a33022', [0, .25, .168], [PI / 2, 0, 0], , FABRIC],
+  ];
+  const cords = [-1, 1].flatMap(k => [
+      // かぶとのひも
+      [P.loft([[k * .104, .2, .03, .006, .006], [k * .103, .1, .04, .006, .006], [k * .078, .03, .07, .0058, .0058], [k * .03, -.004, .1, .0058, .0058], [0, -.008, .108, .006, .006]], 8), '#e0d8c6', , , , FABRIC], [P.loft([[0, -.01, .108, .006, .006], [k * .022, -.005, .118, .011, .006], [k * .034, -.018, .12, .011, .006], [0, -.014, .112, .005, .005]], 8), '#e0d8c6', , , , FABRIC], [P.loft([[0, -.012, .11, .006, .006], [k * .016, -.045, .118, .006, .006], [k * .018, -.075, .12, .008, .008]], 7), '#e0d8c6', , , , FABRIC]]);
+  return { face: [...headParts(FAIR, false, true), ...cords], gold, fern };
 };
 export const lordLegs = () => [-1, 1].flatMap(k => {
   const hp = [k * .13, 1.55, -.02], kn = [k * .36, 1.42, .3], an = [k * .4, .98, .25];

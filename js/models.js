@@ -297,7 +297,7 @@ export class Lord {
     this.torso = new T.Group(); this.torso.position.set(0, 1.58, -.02); this.torso.scale.set(1.07, 1, 1.1); g.add(this.torso);
     M(Pe.lordArmor(), [0, 0, 0], this.torso);
     this.head = new T.Group(); this.head.position.set(0, .495, .012); this.head.scale.set(1.08, 1.02, 1.08); this.torso.add(this.head);
-    M(Pe.lordHead(), [0, 0, 0], this.head); detail(.58);
+    const hd = Pe.lordHead(); M(hd.face, [0, 0, 0], this.head); this.helms = { gold: M(hd.gold, [0, 0, 0], this.head), fern: M(hd.fern, [0, 0, 0], this.head) }; this.helm('gold'); detail(.58);
     // 金の扇の馬印を持つ従者。家康のそばについて歩く
     detail(.5); const B = this.aide = new T.Group(); B.scale.setScalar(1.12); scene.add(B); const bp = Pe.bearer(true); M(bp.top, [0, 0, 0], B); this.aideLegs = [-1, 1].map(k => M(bp.leg(k), [k * .088, .825, 0], B));
     // 合図のしるし
@@ -312,6 +312,7 @@ export class Lord {
     });
     this.reset();
   }
+  helm(k) { for (const h in this.helms) this.helms[h].visible = h === k; }
   reset() { this.fresh = true; this.turn = 0; this.bow = 0; this.shake = 0; this.flee = 0; this.g.position.set(0, .28, 0); this.g.rotation.set(0, PI, 0); this.riding = 0; this.splats.forEach(s => { s.visible = false; s.scale.setScalar(1); }); this.hits = 0; }
   // 当たった場所に泥を残す。dx は画面の左右
   splat(dx, dy) {

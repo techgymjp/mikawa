@@ -10,6 +10,7 @@ for (const [l, a] of Object.entries(raw)) {
   ok(/\{n\}/.test(g('shareWin')) && /\{s\}/.test(g('shareWin')) && /\{d\}/.test(g('shareLose')), `${l}: シェア文`);
 }
 ok(STAGES.length === 8, '8場面');
+ok(STAGES.every((s, i) => (s.helm === 'fern') === (i === 0)), 'シダの葉のかぶとは1場面目だけ');
 ok(CFG.cue + CFG.turn >= 0.25 + CFG.stopLagMax, '合図を見て0.25秒で離しても間に合わない');
 ok(STAGES.filter(s => s.battle).length === 4 && STAGES.every(s => !s.battle || (s.waves.length && ['fort', 'lord', 'escape'].includes(s.goal))), '合戦の場面');
 ok(WAR.arrowR / WAR.speed + .3 < WAR.arrowWarn, '矢の印を見て0.3秒で動いても逃げきれない');
