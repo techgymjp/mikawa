@@ -7,7 +7,7 @@ const Plug = native ? cap.Plugins || {} : {}, AdMob = Plug.AdMob;
 
 // ---- 広告（AdMob） ----
 const TEST = { inter: 'ca-app-pub-3940256099942544/1033173712', reward: 'ca-app-pub-3940256099942544/5224354917', banner: 'ca-app-pub-3940256099942544/9214589741' }; // Google 公式のテスト用
-const REAL = { inter: 'ca-app-pub-6411535997477460/3828454278', reward: '', banner: 'ca-app-pub-6411535997477460/5820881154' };                            // 本番の広告ユニット ID。空の種類は本番では出さない
+const REAL = { inter: 'ca-app-pub-6411535997477460/3828454278', reward: 'ca-app-pub-6411535997477460/6184465354', banner: 'ca-app-pub-6411535997477460/5820881154' }; // 本番の広告ユニット ID。空の種類は本番では出さない
 const testing = build.ads !== 'production', ids = testing ? TEST : REAL, RETRY = 20000;
 let ready = false, showing = false, privacy = false, waiter = null;
 const slots = { inter: { load: o => AdMob.prepareInterstitial(o) }, reward: { load: o => AdMob.prepareRewardVideoAd(o) } };
