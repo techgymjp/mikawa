@@ -48,7 +48,7 @@ export class Battle {
       if (aim) this.hurt(aim, 2, .12 + i * .01); if (aim === null) hitLord = true;
     });
     snd.play('gun', .9); setTimeout(() => snd.play('gun', .5, 1.15), 70);
-    if (hitLord && this.lordCd <= 0) { this.lordCd = 2.6; this.hits++; this.lord.splatShot(); this.bits.burst(L.x, 2.8, L.z + .5, 16, '#e9c77a'); snd.play('cue', 1); this.ui.pip(this.hits); this.scare = 0; if (this.hits >= this.st.hits) { this.end(true); this.lord.g.rotation.y = PI; this.lord.flee = .001; snd.play('neigh', .8); setTimeout(() => snd.play('gallop', .9), 400); } }
+    if (hitLord && this.lordCd <= 0) { this.lordCd = 2.6; this.hits++; this.lord.splatShot(); this.bits.burst(L.x, 2.8, L.z + .5, 16, '#e9c77a'); snd.play('cue', 1); this.ui.pip(this.hits); this.scare = 0; if (this.hits < this.st.hits) this.ui.hitPhoto(); else { this.end(true); this.lord.g.rotation.y = PI; this.lord.flee = .001; snd.play('neigh', .8); setTimeout(() => snd.play('gallop', .9), 400); } }
   }
   shoot(x, y, z, X, Y, Z, d, arc) { const s = this.shots[this.si++ % this.nShot]; Object.assign(s, { x, y, z, X, Y, Z, d, arc, t: 0 }); }
   hurt(u, n, wait = 0) {

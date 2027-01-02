@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.min.js';
 import { headParts, jingasa, plain } from './people.js';
-import { merge, mat, fine, textured, P, phone, NOISE, STRAW, EARTH, WOOD, HAIR, FABRIC, GOLD } from './shape.js';
+import { cueMark, merge, mat, fine, textured, P, phone, NOISE, STRAW, EARTH, WOOD, HAIR, FABRIC, GOLD } from './shape.js';
 
 const r = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
 // 景色の設定。秋から早春まで
@@ -255,9 +255,11 @@ export class Guard {
     ], [0, 0, 0], t);
     const h = this.h = new T.Group(); h.position.y = .5; t.add(h); h.scale.setScalar(.92);
     M(plain([...headParts(), ...jingasa()]), [0, 0, 0], h);
+    this.mark = cueMark(); this.mark.position.set(0, 2.05, 0); g.add(this.mark);
     this.st = 'idle'; this.pt = 0; this.k = 0;
   }
-  update(dt, t, z) {
+  update(dt, t, z, far = 0) {
+    this.mark.visible = this.st === 'cue'; this.mark.scale.setScalar((1.45 + Math.sin(t * 40) * .2) * (1 + far * .5));
     this.g.position.set(this.x, .26, z + .2); this.g.rotation.y = PI;
     const k = this.k * this.k * (3 - 2 * this.k), away = this.friend && this.st === 'watch' ? 1 : 0; this.aw = (this.aw || 0) + (away - (this.aw || 0)) * Math.min(1, dt * 9);
     const sd = this.x < 0 ? 1 : -1; this.t.rotation.y = sd * k * (1.9 - this.aw * .5); this.h.rotation.y = sd * k * (1.2 - this.aw * 1.5); this.h.rotation.x = this.aw * .25; this.t.rotation.z = this.st === 'cue' ? Math.sin(t * 46) * .05 : Math.sin(t * 1.3 + this.x) * .012;

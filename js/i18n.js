@@ -62,9 +62,24 @@ export function detect() {
   }
   return 'en';
 }
+// 日本語は、言葉の切れ目（ひらがなのあとに漢字やカタカナが来る所と、句読点のあと）でだけ改行する
+const KJ = /[一-龠々]/, HEAD = /[一-龠々ァ-ヶ0-9「（A-Za-z]/, KANA = /[ぁ-ん]/;
+export function chunks(s) {
+  const out = ['']; for (let i = 0; i < s.length; i++) {
+    const c = s[i], a = s[i - 1] || '', b = s[i - 2] || '';
+    const stop = /[、。！？」）]/.test(a) && !/[、。！？」）]/.test(c);
+    // 「振り向く」「取り立てる」「お寺」の途中では切らない
+    const word = KANA.test(a) && HEAD.test(c) && !(KJ.test(b) && /[りきみけちびいえし]/.test(a) && KJ.test(c)) && !(/[おご]/.test(a) && !KJ.test(b)) && !/[そこ]の$/.test(s.slice(0, i)) && s.slice(i - 2, i + 1) !== 'わら束';
+    if (stop || word) out.push(''); out[out.length - 1] += c;
+  } return out;
+}
+export function put(e, s) {
+  if (cur !== 'ja' || s.includes('\n')) { e.textContent = s; return; }
+  e.replaceChildren(...chunks(s).flatMap((c, i) => i ? [document.createElement('wbr'), c] : [c]));
+}
 export function setLang(l, save) {
   cur = D[l] ? l : 'en'; if (save) store.set('mikawa.lang', cur);
   document.documentElement.lang = cur; document.documentElement.dir = RTL.includes(cur) ? 'rtl' : 'ltr';
-  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll('[data-t]').forEach(e => { put(e, t(e.dataset.t)); });
   document.title = t('title').replace('\n', cur === 'ja' || cur === 'zh-Hant' ? '' : ' ');
 }

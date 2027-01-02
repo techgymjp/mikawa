@@ -165,3 +165,5 @@ vec3 gr=sign(det)*(dFdx(gH)*R1+dFdy(gH)*R2)*b;normal=normalize(abs(det)*normal+g
 export const mat = textured(new T.MeshLambertMaterial({ vertexColors: true }));
 export const fine = textured(new T.MeshStandardMaterial({ vertexColors: true })); // 家康と馬だけ
 export const body = phone ? mat : fine; // 人
+// 振り向く合図の印。明るい空でも雪でも見えるよう、黄色に濃いふちを付ける
+export const cueMark = () => { const m = new T.Mesh(merge([-1, 0, 1].flatMap(a => [[.13, .34, .015, '#1b1d2e'], [.07, .28, .03, '#ffd21f']].map(([w, h, d, c]) => [P.box(w, h, d), c, [a * .23, .1 - Math.abs(a) * .06, 0], [0, 0, -a * .55]]))), new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false })); m.visible = false; return m; };

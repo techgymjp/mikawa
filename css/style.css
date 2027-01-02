@@ -63,3 +63,4 @@ h3{font-size:17px;border-top:2px solid #e3c98b;padding-top:12px}#howView p{font-
 #vol{width:46px;padding:0;justify-content:center;opacity:.4;position:relative}#vol svg{width:24px;fill:var(--ink)}#vol.on{opacity:1;background:#ffd35c}
 #stick{position:absolute;left:0;top:0;width:110px;height:110px;margin:-55px;border-radius:50%;border:3px solid #ffffffb0;background:#ffffff22;pointer-events:none}#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#ffffffc0}
 @media(max-width:360px){.menu .main{font-size:17px;padding-left:6px;padding-right:6px}}
+:lang(ja) :is(.card,#hint,.menu button){word-break:keep-all;overflow-wrap:anywhere}

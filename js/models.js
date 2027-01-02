@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.min.js';
 import { CFG } from './config.js';
-import { P, merge, mat, fine, body, phone, detail, look, SKIN, CLOTH, GOLD, STRAW, HAIR, WOOD, FABRIC } from './shape.js';
+import { cueMark, P, merge, mat, fine, body, phone, detail, look, SKIN, CLOTH, GOLD, STRAW, HAIR, WOOD, FABRIC } from './shape.js';
 import * as Pe from './people.js';
 export const LS = 1.38; // 家康と馬の大きさ
 
@@ -302,7 +302,7 @@ export class Lord {
     // 金の扇の馬印を持つ従者。家康のそばについて歩く
     detail(.5); const B = this.aide = new T.Group(); B.scale.setScalar(1.12); scene.add(B); const bp = Pe.bearer(true); M(bp.top, [0, 0, 0], B); this.aideLegs = [-1, 1].map(k => M(bp.leg(k), [k * .088, .825, 0], B));
     // 合図のしるし
-    this.mark = new T.Mesh(merge([-1, 0, 1].map(a => [P.box(.05, .26, .02), '#fff6c8', [a * .2, .1 - Math.abs(a) * .05, 0], [0, 0, -a * .55]])), new T.MeshBasicMaterial({ vertexColors: true, fog: false }));
+    this.mark = cueMark();
     this.mark.position.set(0, 3.25, 0); this.mark.scale.setScalar(1.7); g.add(this.mark);
     const sh = new T.CircleGeometry(1, 20); sh.rotateX(-PI / 2);
     this.shadow = new T.Mesh(sh, new T.MeshBasicMaterial({ color: '#23262a', transparent: true, opacity: .34, depthWrite: false })); this.shadow.scale.set(.6, 1, 1.15); this.shadow.position.y = .04; g.add(this.shadow);
@@ -339,7 +339,7 @@ export class Lord {
     const e = cue ? Math.sin(t * 48) * .6 : Math.sin(t * 1.7) * .06;
     this.ears[0].rotation.z = .2 + e; this.ears[1].rotation.z = -.2 + e; this.ears[0].rotation.x = this.ears[1].rotation.x = cue ? -.4 : 0;
     this.neck.rotation.x = cue ? -.18 : f ? .2 + Math.sin(t * 20) * .1 : Math.sin(t * 1.1) * .05 + .06;
-    this.mark.visible = cue; if (cue) this.mark.scale.setScalar(1.7 + Math.sin(t * 40) * .2);
+    this.mark.visible = cue; if (cue) this.mark.scale.setScalar((1.6 + Math.sin(t * 40) * .2) * (1 + (this.far || 0) * .5));
     if (this.riding) { this.walkAmt = .5 * this.riding; this.g.position.y = .05 + Math.abs(Math.sin(t * 7)) * .12 * this.riding; }
     this.tail.rotation.x = f ? 1 : .1; this.tail.rotation.z = Math.sin(t * 2.3) * .25;
     for (let i = 0; i < 4; i++) this.legs[i].rotation.x = f > .5 ? Math.sin(t * 19 + (i < 2 ? 0 : 2.2) + i % 2 * .5) * .9 : Math.sin(t * (this.riding > .5 ? 12 : 2.2) + i * 2) * this.walkAmt;
