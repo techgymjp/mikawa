@@ -277,6 +277,8 @@ function finish(won) {
   S.mode = 'result'; $('rHelp').hidden = !S.helped; $('rHelp').textContent = `${t('helped')} ${CFG.helpers}`; B.className = 'over'; hint(''); snd.frogs(.3); snd.level(.7); stageList();
 }
 const place = () => daily ? `${t('daily')} ${new Date().getMonth() + 1}/${new Date().getDate()}` : t('s' + (stage + 1));
+// 日本語以外は、その言語の題と画像が出る共有用ページの URL にする（scripts/build-share.js で作る）
+const shareUrl = () => CFG.url + (lang() === 'ja' ? '' : `${lang()}/`);
 const shareText = () => `${document.title}｜${place()}\n${res.won ? `${t('left')} ${res.n}/${CFG.people}・${t('score')} ${res.score}${S.helped ? `・${t('helped')} ${CFG.helpers}` : ''}` : ST.battle ? t('blose') : t('shareLose', { d: res.d })} #techgym`;
 function stageList() {
   $('list').innerHTML = STAGES.map((_, i) => `<li><button data-i="${i}" ${opened(i) ? '' : 'disabled'}><i>${i + 1}</i><span>${t('s' + (i + 1))}</span><b>${opened(i) ? scores[i] || '' : LOCK}</b></button></li>`).join('');
@@ -285,9 +287,9 @@ function stageList() {
 function intro(i) { daily = false; stage = i; for (const k of ['result', 'pickView']) $(k).hidden = true; newRound('intro'); hint(''); snd.level(.6); snd.frogs(.2); put($('iTitle'), t('s' + (i + 1))); put($('iText'), t('t' + (i + 1)) + (STAGES[i].block ? (['ja', 'zh-Hant'].includes(lang()) ? '' : ' ') + t('bslow') : '')); $('iGoal').hidden = !STAGES[i].battle; put($('iGoal'), STAGES[i].battle ? t({ fort: 'bfort', lord: 'blord', escape: 'bescape' }[STAGES[i].goal]) : ''); $('intro').hidden = false; }
 $('share').onclick = async () => {
   snd.play('tap');
-  if (app.native) { app.share(shareText(), CFG.url); return; }
-  if (phone && navigator.share) { try { await navigator.share({ text: shareText(), url: CFG.url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  open(`https://x.com/intent/post?text=${encodeURIComponent(shareText())}&url=${encodeURIComponent(CFG.url)}`, '_blank', 'noopener');
+  if (app.native) { app.share(shareText(), shareUrl()); return; }
+  if (phone && navigator.share) { try { await navigator.share({ text: shareText(), url: shareUrl() }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  open(`https://x.com/intent/post?text=${encodeURIComponent(shareText())}&url=${encodeURIComponent(shareUrl())}`, '_blank', 'noopener');
 };
 const tap = f => () => { snd.unlock(); snd.play('tap'); f(); };
 const go = () => { snd.unlock(); snd.play('start', .8); for (const k of ['result', 'intro', 'pickView']) $(k).hidden = true; newRound('play'); };

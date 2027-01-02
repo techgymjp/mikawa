@@ -8,6 +8,7 @@
 - 場面ごとの難しさ・景色・曲：`js/config.js` の `STAGES`　合戦の数字：同じ所の `WAR`
 - 文言（20言語）：`js/i18n.js`（共通）と `js/i18n-stage.js`（場面の話）と `js/i18n-battle.js`（合戦）
 - 形と質感の道具：`js/shape.js`　顔・手・着物・よろい：`js/people.js`　農民と家康と足軽の動き：`js/models.js`　合戦（4〜7場面目）：`js/battle.js`　景色と水面：`js/world.js`　音と曲：`js/audio.js`　進行：`js/main.js`
+- 共有用ページ（日本語以外、`en/` など）：`node scripts/build-share.js` が作る。題や簡単な説明を変えたら作り直す。画像は各フォルダーの `ogp.jpg`
 - 確かめる：`npm test`
 - 手元で動かす：`python3 -m http.server` を実行して `http://localhost:8000/` を開く
 
