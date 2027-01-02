@@ -24,6 +24,9 @@ export const CFG = {
   ptCenter: 1000, ptShoulder: 600, ptEdge: 300,        // 当たった場所の点
   ptPerson: 100,         // 残った人ひとりの点
 
+  helpers: 10,           // アプリ版：広告を見て続ける時に、駆けつける人数（1回の遊びで1度だけ）
+  helpSec: 8,            // 続けるかを選ぶ時間（秒）
+
   bellSec: 3.4, bellSpeed: 1.7,  // 早鐘の長さと、その間の速さの倍率
   guardWatch: 1.1,       // 家来が見ている時間
 

@@ -5,6 +5,7 @@ import { Farmers, Lord, LS } from './models.js';
 import { mat, merge, P, phone, EARTH } from './shape.js';
 import { World, Birds, Bits, Guard } from './world.js';
 import * as snd from './audio.js';
+import * as app from './native.js';
 import { t, put, LANGS, nameOf, detect, setLang, lang, store } from './i18n.js';
 
 const $ = id => document.getElementById(id), B = document.body;
@@ -26,7 +27,7 @@ const ball = new T.Mesh(merge([[P.sculpt(9, 7, (x, y, z) => { const k = .11 * (1
 const war = new Battle(scene, farmers, lord, bits, {
   hint: k => { hint(k); clearTimeout(hintT); hintT = setTimeout(() => hint(''), 2600); }, count: () => count(), pip: n => { if ($('mud').children[n - 1]) $('mud').children[n - 1].className = 'hit'; },
   bar: k => { $('bar2').firstElementChild.style.transform = `scaleX(${k.toFixed(2)})`; }, join: u => say(u, '♪', 1.6), photo: () => { if (!S.photo && war.t > 4) S.shot = true; }, hitPhoto: () => { S.hitT = .12; },
-  end: won => { clearTimeout(hintT); hint(won ? ST.goal === 'escape' ? 'through' : 'bwin' : 'blose'); joy(0, 0); snd.play(won ? 'win' : 'lose', .9); }, finish: won => { S.zones = war.killed * WAR.ptFoe + war.hits * WAR.ptHit; finish(won); },
+  end: won => { clearTimeout(hintT); hint(won ? ST.goal === 'escape' ? 'through' : 'bwin' : 'blose'); joy(0, 0); snd.play(won ? 'win' : 'lose', .9); }, finish: won => { S.zones = war.killed * WAR.ptFoe + war.hits * WAR.ptHit; if (won || !offer()) finish(won); },
 }); let hintT;
 let W = 1, H = 1;
 const colsFor = () => W / H < .85 ? 5 : 8;
@@ -50,7 +51,7 @@ function newRound(mode) {
   if (daily && !title) ST = { ...CFG, hits: 3, env: ['ripe', 'dusk', 'frost', 'snow', 'spring'][today() % 5], music: 'sneak', kinds: 'autumn', joke: true, goal: 'throw', backMin: 2.2, backMax: 6 };
   if (title) { ST.env = 'dusk'; ST.joke = true; ST.kinds = 'autumn'; }
   world.set(ST.env);
-  Object.assign(S, { mode, d: title ? 16 : CFG.distance, pressed: false, relT: -9, phase: 'back', pt: title ? 1.6 : backTime(), hits: 0, zones: 0, over: 0, thrown: null, photo: false, met: false, atLord: false, hitT: 0, zoom: 0, stepT: 0, lz: 0, bell: 0, gun: false, guardT: 2.2, gi: 0, watchT: 0 });
+  Object.assign(S, { mode, d: title ? 16 : CFG.distance, pressed: false, relT: -9, phase: 'back', pt: title ? 1.6 : backTime(), hits: 0, zones: 0, over: 0, thrown: null, photo: false, met: false, atLord: false, hitT: 0, helped: false, paused: false, zoom: 0, stepT: 0, lz: 0, bell: 0, gun: false, guardT: 2.2, gi: 0, watchT: 0 });
   farmers.reset(colsFor(), ST); lord.reset(); lord.wear(ST.suit || 'gold'); lord.straight = ST.env === 'gate'; birds.oz = 0; birds.land(); ball.visible = false;
   for (const g of guards) { g.g.visible = !!ST.guards && !title; g.st = 'idle'; g.k = 0; }
   B.className = mode; $('n').textContent = CFG.people; [...$('mud').children].forEach((e, i) => { e.className = ''; e.hidden = i >= ST.hits; }); $('mud').hidden = ST.goal !== 'throw' && ST.goal !== 'shoot'; $('bellIcon').hidden = true;
@@ -107,7 +108,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (keys[e.code]) { keys[e.code] = false; keyJoy(); } if (e.code === 'Space') release(); });
 addEventListener('blur', () => { release(); for (const k in keys) keys[k] = false; joy(0, 0); });
 let hidden = false;
-document.addEventListener('visibilitychange', () => { hidden = document.hidden; pid = null; joy(0, 0); release(); snd.sleep(hidden); last = 0; });
+document.addEventListener('visibilitychange', () => { hidden = document.hidden; pid = null; joy(0, 0); release(); if (hidden && app.native) pause(); snd.sleep(hidden || S.paused || app.adShowing()); last = 0; });
 
 // 泥だんごを投げる。slope は、はじいた向き（null はまっすぐ）
 function toss(slope) {
@@ -207,7 +208,7 @@ function step(dt) {
     if (S.over > .5 && Math.random() < dt * 14) bits.burst(lord.g.position.x, .4, lord.g.position.z + 1.5, 3, '#c9ab78', 2.2, 1.6);
     if (S.over > 3.3) finish(true);
   }
-  if (S.mode === 'lose') { S.over += dt; S.phase = 'watch'; lord.turn = Math.min(1, lord.turn + dt / CFG.turn); if (S.over > 3.2) finish(false); }
+  if (S.mode === 'lose') { S.over += dt; S.phase = 'watch'; lord.turn = Math.min(1, lord.turn + dt / CFG.turn); if (S.over > 3.2 && !offer()) finish(false); }
 }
 function reached() {
   S.mode = 'win'; S.over = 0; S.pressed = false; farmers.list.forEach(f => { f.moving = ST.goal === 'reach'; }); hint(ST.goal === 'peace' ? 'peace' : 'through'); snd.level(1); snd.frogs(.2);
@@ -273,10 +274,10 @@ function finish(won) {
   put($('rTitle'), t(ST.battle ? won ? ST.goal === 'escape' ? 'through' : 'bwin' : 'blose' : !won ? 'lose' : ST.goal === 'peace' ? 'peace' : ST.goal === 'reach' ? 'through' : 'win')); $('rN').textContent = `${n}/${CFG.people}`; $('rS').textContent = score; $('rB').textContent = best;
   const last = !daily && stage === STAGES.length - 1, nx = won && !daily && !last; $('next').hidden = !nx; $('again').className = nx ? '' : 'main';
   $('photo').hidden = !S.photo; $('rTruth').hidden = !(won && last); $('result').hidden = false; $('result').scrollTop = 0;
-  S.mode = 'result'; B.className = 'over'; hint(''); snd.frogs(.3); snd.level(.7); stageList();
+  S.mode = 'result'; $('rHelp').hidden = !S.helped; $('rHelp').textContent = `${t('helped')} ${CFG.helpers}`; B.className = 'over'; hint(''); snd.frogs(.3); snd.level(.7); stageList();
 }
 const place = () => daily ? `${t('daily')} ${new Date().getMonth() + 1}/${new Date().getDate()}` : t('s' + (stage + 1));
-const shareText = () => `${document.title}｜${place()}\n${res.won ? `${t('left')} ${res.n}/${CFG.people}・${t('score')} ${res.score}` : ST.battle ? t('blose') : t('shareLose', { d: res.d })} #techgym`;
+const shareText = () => `${document.title}｜${place()}\n${res.won ? `${t('left')} ${res.n}/${CFG.people}・${t('score')} ${res.score}${S.helped ? `・${t('helped')} ${CFG.helpers}` : ''}` : ST.battle ? t('blose') : t('shareLose', { d: res.d })} #techgym`;
 function stageList() {
   $('list').innerHTML = STAGES.map((_, i) => `<li><button data-i="${i}" ${opened(i) ? '' : 'disabled'}><i>${i + 1}</i><span>${t('s' + (i + 1))}</span><b>${opened(i) ? scores[i] || '' : LOCK}</b></button></li>`).join('');
 }
@@ -284,20 +285,55 @@ function stageList() {
 function intro(i) { daily = false; stage = i; for (const k of ['result', 'pickView']) $(k).hidden = true; newRound('intro'); hint(''); snd.level(.6); snd.frogs(.2); put($('iTitle'), t('s' + (i + 1))); put($('iText'), t('t' + (i + 1)) + (STAGES[i].block ? (['ja', 'zh-Hant'].includes(lang()) ? '' : ' ') + t('bslow') : '')); $('iGoal').hidden = !STAGES[i].battle; put($('iGoal'), STAGES[i].battle ? t({ fort: 'bfort', lord: 'blord', escape: 'bescape' }[STAGES[i].goal]) : ''); $('intro').hidden = false; }
 $('share').onclick = async () => {
   snd.play('tap');
+  if (app.native) { app.share(shareText(), CFG.url); return; }
   if (phone && navigator.share) { try { await navigator.share({ text: shareText(), url: CFG.url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   open(`https://x.com/intent/post?text=${encodeURIComponent(shareText())}&url=${encodeURIComponent(CFG.url)}`, '_blank', 'noopener');
 };
 const tap = f => () => { snd.unlock(); snd.play('tap'); f(); };
 const go = () => { snd.unlock(); snd.play('start', .8); for (const k of ['result', 'intro', 'pickView']) $(k).hidden = true; newRound('play'); };
 $('start').onclick = tap(() => { let i = 0; while (i < STAGES.length - 1 && scores[i] > 0) i++; intro(i); });
-$('next').onclick = tap(() => intro(stage + 1)); $('iGo').onclick = go; $('again').onclick = go;
-$('daily').onclick = () => { daily = true; go(); };
+// 全画面広告をはさんでから進む（Web 版ではすぐ進む）。広告の間の二重押しは無視する
+let busy = false;
+const withAd = f => async () => { if (busy) return; busy = true; snd.unlock(); try { if (app.native) await app.interstitial(); f(); } finally { busy = false; } };
+$('next').onclick = tap(() => intro(stage + 1)); $('iGo').onclick = withAd(go); $('again').onclick = withAd(go);
+$('daily').onclick = withAd(() => { daily = true; go(); });
 $('pick').onclick = tap(() => { stageList(); $('pickView').hidden = false; });
 $('list').onclick = e => { const b = e.target.closest('button'); if (b) tap(() => intro(+b.dataset.i))(); };
 $('pBack').onclick = tap(() => { $('pickView').hidden = true; });
-$('home').onclick = tap(() => { $('result').hidden = true; snd.frogs(0); snd.level(.7); newRound('title'); });
-$('how').onclick = () => { snd.unlock(); snd.play('tap'); $('howView').hidden = false; $('howView').scrollTop = 0; };
-$('back').onclick = () => { snd.play('tap'); $('howView').hidden = true; };
+const toTitle = () => { for (const k of ['result', 'pauseView', 'contView']) $(k).hidden = true; snd.sleep(hidden); snd.frogs(0); snd.level(.7); newRound('title'); };
+$('home').onclick = tap(withAd(toTitle));
+$('how').onclick = () => { snd.unlock(); snd.play('tap'); $('policy').href = lang() === 'ja' ? 'https://techgym.jp/privacy-policy/' : 'https://techgym.jp/privacy-policy-en/'; $('adset').hidden = !app.privacyNeeded(); $('howView').hidden = false; $('howView').scrollTop = 0; };
+$('back').onclick = tap(withAd(() => { $('howView').hidden = true; }));
+// ---- ひと休み ----
+const playing = () => ['play', 'battle', 'win', 'lose'].includes(S.mode);
+function pause() { if (!playing() || S.paused) return; S.paused = true; pid = null; joy(0, 0); release(); $('pauseView').hidden = false; snd.sleep(true); }
+function resume() { S.paused = false; $('pauseView').hidden = true; last = 0; snd.sleep(hidden); }
+$('pauseBtn').onclick = pause; $('resume').onclick = withAd(resume); $('quit').onclick = withAd(toTitle);
+// ---- アプリ版：全員いなくなった時、広告を見ると1度だけ続きから遊べる ----
+function offer() {
+  if (S.helped || !app.native || !app.rewardReady()) return false;
+  S.was = ST.battle ? 'battle' : 'play'; S.mode = 'cont'; S.contT = CFG.helpSec; clearTimeout(hintT); hint(''); $('contView').hidden = false; return true;
+}
+function giveUp() { if (S.mode !== 'cont' || busy) return; $('contView').hidden = true; finish(false); }
+function comeBack() {
+  $('contView').hidden = true; S.helped = true; S.mode = S.was; S.over = 0; S.met = false; S.pressed = false; S.relT = -9; last = 0; hint('');
+  if (S.was === 'battle') war.revive(CFG.helpers);
+  else { farmers.revive(CFG.helpers); S.phase = 'back'; S.pt = backTime(); S.bell = 0; $('bellIcon').hidden = true; S.thrown = null; ball.visible = false; lord.turn = 0; birds.oz = S.lz; birds.land(); for (const g of guards) { g.st = 'idle'; g.k = 0; } S.guardT = 2.2; hint(!near() ? 'hold' : ST.goal === 'shoot' ? 'shoot' : 'flick'); }
+  count(); snd.play('yell', .6); snd.level(1); camera(0, true);
+}
+$('contN').onclick = tap(giveUp);
+$('contY').onclick = async () => { if (busy || S.mode !== 'cont') return; busy = true; snd.play('tap'); const ok = await app.reward(); busy = false; if (ok) comeBack(); else giveUp(); };
+if (app.native) {
+  app.onBack(() => {
+    if (busy || app.adShowing()) return;
+    if (S.paused) $('resume').click(); else if (S.mode === 'cont') giveUp(); else if (!$('howView').hidden) $('back').click(); else if (!$('pickView').hidden) $('pBack').click();
+    else if (S.mode === 'intro') { $('intro').hidden = true; toTitle(); } else if (playing()) pause(); else app.exit();
+  });
+  $('appInfo').hidden = false; $('ver').textContent = app.version;
+  $('adset').onclick = () => app.privacyForm();
+}
+// 広告のバナーは、題名・遊び方・ひと休み・結果の画面だけに出す
+const bannerOk = () => S.paused || S.mode === 'result' || S.mode === 'title' && $('pickView').hidden;
 function mute(m) { snd.setMuted(m); $('sound').setAttribute('aria-pressed', !m); store.set('mikawa.mute', m ? 1 : 0); }
 mute(store.get('mikawa.mute') === '1');
 $('sound').onclick = () => { snd.unlock(); mute($('sound').getAttribute('aria-pressed') === 'true'); };
@@ -308,8 +344,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (hidden) return;
   const raw = last ? (now - last) / 1000 : .016; last = now;
+  if (app.native) { app.banner(bannerOk()); if (S.mode === 'cont' && !busy) { S.contT -= Math.min(raw, .1); $('contBar').style.transform = `scaleX(${Math.max(0, S.contT / CFG.helpSec)})`; if (S.contT <= 0) giveUp(); } }
   // 画面を隠している間は描かない（電池の節約）
-  if (!$('howView').hidden || !$('pickView').hidden || S.mode === 'result') { if (dirty <= 0) return; dirty--; } else dirty = 2;
+  if (!$('howView').hidden || !$('pickView').hidden || S.paused || S.mode === 'cont' || S.mode === 'result') { if (dirty <= 0) return; dirty--; } else dirty = 2;
   draw(Math.min(raw, .05));
   // 重い端末では、画素数を下げて軽くする
   if (raw < .2) { seen++; if (raw > .024) slow++; if (seen >= 90) { if (slow > 40) { if (gl.shadowMap.enabled && ratio <= 1.25) { gl.shadowMap.enabled = false; world.sun.castShadow = false; } else if (ratio > 1) { ratio = Math.max(1, ratio - .25); size(); } else if (world.reflect) world.reflect = false; else if (ratio > .75) { ratio = .75; size(); } } seen = slow = 0; } }
@@ -323,7 +360,7 @@ function draw(dt) {
   cam.updateMatrixWorld(); world.update(dt, S.time, cam, hide); gl.render(scene, cam);
   if (S.shot) { S.shot = false; photo(); }
 }
-window.__mikawa = { gl, scene, world, war, joy, guards, intro, go, snd, setStage(i, d = false) { stage = i; daily = d; }, get ST() { return ST; }, S, farmers, lord, draw, newRound, toss, press, release, finish, cam, size };
+window.__mikawa = { gl, scene, world, war, joy, guards, intro, go, snd, app, comeBack, pause, setStage(i, d = false) { stage = i; daily = d; }, get ST() { return ST; }, S, farmers, lord, draw, newRound, toss, press, release, finish, cam, size }; // @web-only（試験用。アプリには入れない）
 
 stageList(); W = innerWidth; H = innerHeight; newRound('title'); size(); camera(0, true); for (let i = 0; i < 20; i++) farmers.update(.03, i * .03, gz(), '');
 gl.compile(scene, cam); requestAnimationFrame(frame);

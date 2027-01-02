@@ -1,1 +1,24 @@
-{"private":true,"type":"module","scripts":{"test":"node tests/check.mjs"}}
+{
+  "name": "mikawa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "家康が振り向いた（Web / Android）",
+  "scripts": {
+    "test": "node tests/check.mjs",
+    "build": "node scripts/build-web.js",
+    "build:app": "node scripts/build-web.js --app",
+    "android:sync": "npm run build:app && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "8.2.1",
+    "@capacitor/android": "8.5.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.5.2",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.2"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.mikawa",
+  "appName": "家康が振り向いた",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#22305a"
+  }
+}

@@ -61,6 +61,7 @@
     <h2 id="rTitle"></h2>
     <canvas id="photo" width="400" height="500"></canvas>
     <dl><div><dt data-t="left"></dt><dd id="rN"></dd></div><div><dt data-t="score"></dt><dd id="rS"></dd></div><div><dt data-t="best"></dt><dd id="rB"></dd></div></dl>
+    <p id="rHelp" hidden></p>
     <p id="rTruth" data-t="epi"></p>
     <button id="next" class="main" data-t="next"></button>
     <button id="again" data-t="again"></button>
@@ -92,9 +93,28 @@
     <h3 data-t="old"></h3>
     <p data-t="story"></p><p data-t="truth"></p>
     <button id="back" class="main" data-t="home"></button>
+    <div id="appInfo" hidden><a id="policy" target="_blank" rel="noopener" data-t="privacy"></a><button id="adset" data-t="adset" hidden></button><small id="ver"></small></div>
   </div>
 </section>
 
+<section id="pauseView" class="sheet" hidden>
+  <div class="card">
+    <h2 data-t="pause"></h2>
+    <button id="resume" class="main" data-t="resume"></button>
+    <button id="quit" data-t="home"></button>
+  </div>
+</section>
+
+<section id="contView" class="sheet" hidden>
+  <div class="card">
+    <h2 data-t="contT"></h2>
+    <p data-t="contP"></p>
+    <button id="contY" class="main"><span data-t="contY"></span><i id="contBar"></i></button>
+    <button id="contN" data-t="contN"></button>
+  </div>
+</section>
+
+<button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
 <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="on" d="M16 8q4 4 0 8M18.500 5q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
 <script type="module" src="js/main.js"></script>
 </body>

@@ -58,6 +58,13 @@ export class Battle {
     if (u.hp > 0) return; u.state = 'fallen'; u.exit = -wait; u.fz = u.pz; u.act = null; if (u.side === 1) { this.killed++; } else if (this.foes.list.includes(u) === false) this.ui.count();
     snd.play('fall', .35, r(.9, 1.2));
   }
+  // 駆けつけた人で、続きから。近くの敵はいったん引き、家康も下がる
+  revive(n) {
+    this.won = null; this.over = 0; this.idle = 0; this.cd = 0; this.grip = 0; this.slow = 1; this.cx = this.ax; this.cz = Math.min(50, this.az + 2); this.arrowT = 3; for (const k of this.marks) k.t = 0;
+    this.farmers.revive(n).forEach((u, i) => { const a = i * 2.4, d = .72 * Math.sqrt(i + .5); this.fit(u, 0, WAR.hp); u.px = this.cx + Math.cos(a) * d * 1.15; u.pz = this.cz + Math.sin(a) * d; u.face = PI; u.x = u.px; u.dz = u.pz; });
+    for (const u of this.foes.list) if (u.state === 'on') { if (u.side === 0) u.side = 1; if (Math.hypot(u.px - this.cx, u.pz - this.cz) < 9) u.state = 'gone'; }
+    if (this.lordIn) this.lordCd = 3; this.ax = this.cx; this.az = this.cz;
+  }
   end(won) { if (this.won !== null) return; this.won = won; this.over = 0; this.ui.end(won); }
   step(dt) {
     this.t += dt; const A = this.farmers.list, E = this.foes.list, st = this.st, L = this.lord.g.position; this.cd = Math.max(0, this.cd - dt); this.lordCd -= dt;

@@ -1,6 +1,6 @@
 // 形と質感の道具。画像ファイルは使わず、すべて計算で作る
 import * as T from '../vendor/three.min.js';
-export const phone = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1 && /Android|iPhone|iPad|Macintosh/.test(navigator.userAgent);
+export const phone = !!window.Capacitor?.isNativePlatform?.() || matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1 && /Android|iPhone|iPad|Macintosh/.test(navigator.userAgent);
 let lod = .58; export const detail = k => { lod = k; }, low = () => phone && lod < 1; // スマホで面の数を減らす割合
 const q = n => phone ? Math.max(5, Math.round(n * lod)) : n;
 const m4 = new T.Matrix4(), e3 = new T.Euler(), q4 = new T.Quaternion(), v3 = new T.Vector3(), s3 = new T.Vector3(), col = new T.Color();

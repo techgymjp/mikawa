@@ -120,6 +120,8 @@ export class Farmers {
     }
     this.pick();
   }
+  // 全員いなくなったあと、n 人が駆けつける
+  revive(n) { const L = this.list.slice(0, n); for (const f of L) Object.assign(f, { state: 'on', moving: false, exit: 0, throwT: 0, holdBall: false, fail: null, act: null, ex: 0, ez: 0, hitT: 0 }); this.failer = null; this.pick(); return L; }
   get alive() { let n = 0; for (const f of this.list) if (f.state === 'on') n++; return n; }
   // 次のとぼけ方を決める。隣どうしは違う動きになる
   pick() {
