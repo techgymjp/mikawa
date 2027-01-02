@@ -20,7 +20,7 @@ export class Battle {
     this.on = false;
   }
   start(st) {
-    Object.assign(this, { st, on: true, t: 0, cx: 0, cz: 46, joyX: 0, joyZ: 0, cd: 0, hits: 0, killed: 0, wave: 0, lordIn: false, lordCd: 0, scare: 0, fenceHp: WAR.fence, over: 0, won: null, shotT: 0, clashT: 0, alive: this.farmers.n, arrowT: 3, idle: 0, sx: 0, sz: 1.5, warned: false });
+    Object.assign(this, { st, on: true, grip: 0, slow: 1, t: 0, cx: 0, cz: 46, joyX: 0, joyZ: 0, cd: 0, hits: 0, killed: 0, wave: 0, lordIn: false, lordCd: 0, scare: 0, fenceHp: WAR.fence, over: 0, won: null, shotT: 0, clashT: 0, alive: this.farmers.n, arrowT: 3, idle: 0, sx: 0, sz: 1.5, warned: false });
     const F = this.farmers.list; this.g.visible = true; this.foes.show(true); this.foes.reset(5); this.fence.visible = st.goal === 'fort'; this.fence.rotation.x = 0;
     F.forEach((u, i) => { const a = i * 2.4, d = .72 * Math.sqrt(i + .5); u.px = Math.cos(a) * d * 1.15; u.pz = this.cz + Math.sin(a) * d; this.fit(u, 0, WAR.hp); u.face = PI; u.x = u.px; u.ex = 0; u.dz = u.pz; }); this.ax = 0; this.az = this.cz;
     for (const u of this.foes.list) { u.state = 'gone'; u.side = 1; }
@@ -29,6 +29,8 @@ export class Battle {
   stop() { if (!this.on) return; this.on = false; this.g.visible = false; this.foes.show(false); this.lord.g.visible = true; this.lord.riding = 0; for (const u of this.farmers.list) { u.act = null; u.armed = false; } }
   fit(u, side, hp) { Object.assign(u, { side, hp, cdt: r(0, .6), act: 'stand', fear: 0, stabT: 9, tg: null, run: r(0, 6), state: 'on', exit: 0, armed: true, straw: false, archer: false, moving: false, kind: null, fail: null, holdBall: false, throwT: 0 }); }
   spawn(n, archers, straw) {
+    // 囲みの場面は、PC でもスマホと同じ20人までにして、難しさをそろえる
+    if (this.st.block) n = Math.min(n, 20 - this.foes.list.filter(u => u.state === 'on' || u.state === 'fallen' && u.exit < 3).length);
     let k = 0; const z = Math.max(this.cz - r(17, 20), this.st.goal === 'fort' ? -7 : -28), x0 = r(-3, 3);
     for (const u of this.foes.list) {
       if (k >= n) break; if (u.state === 'on' || (u.state === 'fallen' && u.exit < 3)) continue;
@@ -63,13 +65,15 @@ export class Battle {
     let n = 0, ax = 0, az = 0; for (const u of A) if (u.state === 'on') { n++; ax += u.px; az += u.pz; } if (n) { this.ax = ax / n; this.az = az / n; }
     if (n === 0 && this.won === null) this.end(false);
     if (this.won !== null) { this.over += dt; if (this.over > (this.won ? 3.2 : 2.4)) { this.ui.finish(this.won); return; } }
+    // 囲みの場面では、組みついた敵が多いほど足が遅くなる
+    this.slow = st.block ? Math.max(WAR.slowMin, 1 - this.grip * st.block) : 1;
     const jl = Math.hypot(this.joyX, this.joyZ), moving = jl > .15 && this.won === null;
-    if (moving) { const k = Math.min(1, jl) / jl * WAR.speed * dt; this.cx = Math.max(-7.5, Math.min(7.5, this.cx + this.joyX * k)); this.cz = Math.max(st.goal === 'fort' ? -6.6 : -24, Math.min(50, this.cz + this.joyZ * k)); this.dir = Math.atan2(this.joyX, this.joyZ);
+    if (moving) { const k = Math.min(1, jl) / jl * WAR.speed * this.slow * dt; this.cx = Math.max(-7.5, Math.min(7.5, this.cx + this.joyX * k)); this.cz = Math.max(st.goal === 'fort' ? -6.6 : -24, Math.min(50, this.cz + this.joyZ * k)); this.dir = Math.atan2(this.joyX, this.joyZ);
       // 置いて行きすぎない
       const gx = this.cx - this.ax, gz = this.cz - this.az, gl = Math.hypot(gx, gz); if (gl > 3.2) { this.cx = this.ax + gx / gl * 3.2; this.cz = this.az + gz / gl * 3.2; } }
     // 敵の波。進んだ所、または時間で出てくる
     const w = st.waves[this.wave]; let fo = 0; for (const u of E) if (u.state === 'on' && u.side === 1) fo++;
-    if (w && this.won === null && (this.az < w[0] || (this.idle += fo < 4 ? dt : dt * .25) > WAR.waveWait)) { this.idle = 0; this.wave++; this.spawn(phone ? Math.ceil(w[1] * .85) : w[1], w[2], w[3] || 0); }
+    if (w && this.won === null && (this.az < w[0] || (this.idle += fo < 4 ? dt : dt * .25) > WAR.waveWait)) { this.idle = 0; this.wave++; this.spawn(phone || st.block ? Math.ceil(w[1] * .85) : w[1], w[2], w[3] || 0); }
     // 出そろったあとも、減ったら加勢が来る
     if (!w && this.won === null && fo < 6 && (this.idle += dt) > WAR.waveWait) { this.idle = 0; this.spawn(7, 2, 0); }
     if (!w && !this.lordIn && this.won === null && fo < 7 && st.goal !== 'fort') this.enterLord();
@@ -94,7 +98,7 @@ export class Battle {
   units(dt, A, E, n, moving) {
     let rank = 0; const all = this.all ||= []; all.length = 0;
     for (const u of A) if (u.state === 'on') { u.rank = rank++; all.push(u); } for (const u of E) if (u.state === 'on') { if (u.side === 0) u.rank = rank++; all.push(u); }
-    let clash = 0;
+    let clash = 0, grip = 0;
     for (const u of all) {
       u.cdt -= dt; u.stabT += dt; u.hitT = Math.max(0, (u.hitT || 0) - dt); let tx, tz, sp = 0, best = null, bd = 1e9;
       for (const o of all) if (o.side !== u.side) { const d = (o.px - u.px) ** 2 + (o.pz - u.pz) ** 2; if (d < bd) { bd = d; best = o; } } bd = Math.sqrt(bd);
@@ -104,17 +108,19 @@ export class Battle {
       if (u.fear > 0) { u.fear = Math.max(0, u.fear - dt); const L = this.lord.g.position, d = Math.hypot(u.px - L.x, u.pz - L.z) || 1; tx = u.px + (u.px - L.x) / d * 4; tz = u.pz + (u.pz - L.z) / d * 4; sp = WAR.speed * .95; }
       else if (u.side === 0) {
         const a = u.rank * 2.4, d = .66 * Math.sqrt(u.rank + .5), fx = this.cx + Math.cos(a) * d * 1.15, fz = this.cz + Math.sin(a) * d;
-        if (best && bd < WAR.reach) { u.tg = best; if (moving) { tx = fx; tz = fz; sp = WAR.speed * .8; } } else if (best && bd < 3.4 && !moving) { tx = best.px; tz = best.pz; sp = WAR.speed * .8; u.tg = best; } else { tx = fx; tz = fz; const q = Math.hypot(tx - u.px, tz - u.pz); sp = q < .25 ? 0 : Math.min(WAR.speed * 1.18, q * 3.5); }
+        if (best && bd < WAR.reach) { u.tg = best; if (moving) { tx = fx; tz = fz; sp = WAR.speed * .8 * this.slow; } } else if (best && bd < 3.4 && !moving) { tx = best.px; tz = best.pz; sp = WAR.speed * .8; u.tg = best; } else { tx = fx; tz = fz; const q = Math.hypot(tx - u.px, tz - u.pz); sp = q < .25 ? 0 : Math.min(WAR.speed * 1.18, q * 3.5); }
       } else if (u.archer) { const d = Math.hypot(this.ax - u.px, this.az - u.pz); if (bd < WAR.reach) u.tg = best; else if (d > 10) { tx = this.ax; tz = this.az; sp = WAR.foeSpeed; } else if (best) u.face = Math.atan2(best.px - u.px, best.pz - u.pz); }
       else if (best) { u.tg = best; if (bd > WAR.reach * .85) { tx = best.px; tz = best.pz; sp = WAR.foeSpeed; } }
       if (sp > 0) { const dx = tx - u.px, dz = tz - u.pz, l = Math.hypot(dx, dz) || 1; u.px += dx / l * sp * dt; u.pz += dz / l * sp * dt; if (sp > .5) u.face = Math.atan2(dx, dz); u.run += dt * (4 + sp * 2.2); u.act = u.fear ? 'flee' : 'run'; } else u.act = 'stand';
       if (u.tg && bd < WAR.reach && !u.fear) {
+        if (u.side === 1) grip++;
         if (!moving || u.side === 1) u.face = Math.atan2(u.tg.px - u.px, u.tg.pz - u.pz); clash++;
         if (u.cdt <= 0) { u.cdt = r(.75, 1.25); u.stabT = 0; const back = Math.cos(near(u.face, u.tg.face) - u.tg.face) > .2 ? 2 : 1; if (Math.random() < (u.side ? WAR.foeHit : WAR.hit)) { this.hurt(u.tg, back); if (Math.random() < .5) this.bits.burst(u.tg.px, .9, u.tg.pz, 2, '#8a7a60', 1.5, .6); } }
       }
       if (u.stabT < .38) u.act = 'stab';
       u.px = Math.max(-9.3, Math.min(9.3, u.px)); u.pz = Math.max(this.st.goal === 'fort' ? -7.4 : -30, Math.min(53, u.pz));
     }
+    this.grip = grip;
     // 重なりをほどく
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], dx = b.px - a.px, dz = b.pz - a.pz, d = dx * dx + dz * dz, R = a.side === b.side ? .62 : .8; if (d < R * R && d > 1e-5) { const l = Math.sqrt(d), k = (R - l) / l * .5 * Math.min(1, dt * 12); a.px -= dx * k; a.pz -= dz * k; b.px += dx * k; b.pz += dz * k; } }
     this.clashT -= dt; if (clash > 2 && this.clashT <= 0) { this.clashT = r(.12, .3); snd.play('clash', .3, r(.8, 1.3)); if (Math.random() < .12) snd.play('yell', .22, r(.9, 1.15)); this.ui.photo(); }

@@ -40,7 +40,8 @@ export const STAGES = [
   { env: 'fort', music: 'battle', battle: true, goal: 'fort', waves: [[40, 8, 0, 0], [24, 11, 3, 0], [8, 12, 4, 2]] },
   { env: 'snow', music: 'battle', chant: .3, battle: true, goal: 'lord', hits: 2, waves: [[40, 9, 0, 0], [30, 12, 3, 2], [20, 13, 4, 0]] },
   { env: 'gate', music: 'battle', battle: true, goal: 'lord', hits: 3, waves: [[40, 10, 2, 0], [28, 12, 4, 0], [16, 14, 4, 3]] },
-  { env: 'fog', music: 'battle', chant: .45, battle: true, goal: 'escape', waves: [[40, 11, 2, 0], [27, 13, 4, 2], [12, 14, 4, 0], [-2, 14, 5, 0]] },
+  // block は、組みついた敵1人ごとに足が遅くなる割合
+  { env: 'fog', music: 'battle', chant: .45, battle: true, goal: 'escape', block: .16, waves: [[42, 12, 2, 0], [32, 13, 3, 2], [20, 14, 4, 0], [8, 15, 5, 0], [-4, 15, 5, 0]] },
   { env: 'spring', music: 'peace', chant: .6, kinds: 'spring', goal: 'peace', watch: 2.2 },
 ];
 
@@ -51,6 +52,7 @@ export const WAR = {
   hit: .52, foeHit: .54,          // 当たる割合
   reach: 1.35,                    // やりの届く距離
   volleyCd: 5.5, range: 11.5,     // 一斉に放つ間隔（秒）と届く距離
+  slowMin: .3,                    // 囲まれた時の、いちばん遅い足（ふだんを 1 とする）
   waveWait: 6,                    // 敵が少ない時、次の波までの秒
   arrowWarn: 1.35, arrowR: 1.7,   // 矢の印が出てから落ちるまで（秒）と、その広さ
   fearR: 6.2, fear: .5,           // 家康が近いと味方がひるむ距離と、ひるみやすさ
