@@ -259,7 +259,9 @@ function photo() { // 家康の頭から下を、縦長に切り取る
 }
 let res = null;
 const scores = (() => { try { return JSON.parse(store.get('mikawa.stages')) || {}; } catch { return {}; } })();
-const opened = i => i === 0 || STAGES[i].battle || scores[i - 1] > 0;
+// 前の場面をすべて終えると、次が開く。合戦（4場面目から）も同じ
+const opened = i => STAGES.slice(0, i).every((_, j) => scores[j] > 0);
+const LOCK = '<svg viewBox="0 0 24 24" width="18" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2.6 0h4.8V7a2.4 2.4 0 0 0-4.8 0z" fill="currentColor"/></svg>';
 function finish(won) {
   const n = farmers.alive, score = won ? n * CFG.ptPerson + S.zones : 0, k = daily ? `d${today()}` : stage, best = Math.max(score, scores[k] || 0);
   scores[k] = best; store.set('mikawa.stages', JSON.stringify(scores)); res = { won, n, score, d: Math.max(1, Math.round(S.d - CFG.throwDistance)) };
@@ -271,7 +273,7 @@ function finish(won) {
 const place = () => daily ? `${t('daily')} ${new Date().getMonth() + 1}/${new Date().getDate()}` : t('s' + (stage + 1));
 const shareText = () => `${document.title}｜${place()}\n${res.won ? `${t('left')} ${res.n}/${CFG.people}・${t('score')} ${res.score}` : ST.battle ? t('blose') : t('shareLose', { d: res.d })} #techgym`;
 function stageList() {
-  $('list').innerHTML = STAGES.map((_, i) => `<li><button data-i="${i}" ${opened(i) ? '' : 'disabled'}><i>${i + 1}</i><span>${t('s' + (i + 1))}</span><b>${scores[i] || ''}</b></button></li>`).join('');
+  $('list').innerHTML = STAGES.map((_, i) => `<li><button data-i="${i}" ${opened(i) ? '' : 'disabled'}><i>${i + 1}</i><span>${t('s' + (i + 1))}</span><b>${opened(i) ? scores[i] || '' : LOCK}</b></button></li>`).join('');
 }
 // 場面の前に、実際の話を短く見せる
 function intro(i) { daily = false; stage = i; for (const k of ['result', 'pickView']) $(k).hidden = true; newRound('intro'); hint(''); snd.level(.6); snd.frogs(.2); $('iTitle').textContent = t('s' + (i + 1)); $('iText').textContent = t('t' + (i + 1)); $('iGoal').hidden = !STAGES[i].battle; $('iGoal').textContent = STAGES[i].battle ? t({ fort: 'bfort', lord: 'blord', escape: 'bescape' }[STAGES[i].goal]) : ''; $('intro').hidden = false; }
@@ -284,7 +286,6 @@ const tap = f => () => { snd.unlock(); snd.play('tap'); f(); };
 const go = () => { snd.unlock(); snd.play('start', .8); for (const k of ['result', 'intro', 'pickView']) $(k).hidden = true; newRound('play'); };
 $('start').onclick = tap(() => { let i = 0; while (i < STAGES.length - 1 && scores[i] > 0) i++; intro(i); });
 $('next').onclick = tap(() => intro(stage + 1)); $('iGo').onclick = go; $('again').onclick = go;
-$('war').onclick = tap(() => { const b = STAGES.map((s, i) => s.battle ? i : -1).filter(i => i >= 0); intro(b.find(i => !(scores[i] > 0)) ?? b[3]); });
 $('daily').onclick = () => { daily = true; go(); };
 $('pick').onclick = tap(() => { stageList(); $('pickView').hidden = false; });
 $('list').onclick = e => { const b = e.target.closest('button'); if (b) tap(() => intro(+b.dataset.i))(); };
@@ -323,4 +324,4 @@ stageList(); W = innerWidth; H = innerHeight; newRound('title'); size(); camera(
 gl.compile(scene, cam); requestAnimationFrame(frame);
 // 音と題字がそろってから、始められるようにする
 await Promise.all([snd.prepareAudio(p => { $('bar').style.transform = `scaleX(${p})`; }), Promise.race([document.fonts?.load('20px Dela', '家康'), new Promise(r => setTimeout(r, 3000))]).catch(() => {})]);
-$('bar').style.opacity = 0; for (const k of ['start', 'war', 'daily', 'pick']) $(k).disabled = false; snd.level(.7); B.dataset.ready = 1;
+$('bar').style.opacity = 0; for (const k of ['start', 'daily', 'pick']) $(k).disabled = false; snd.level(.7); B.dataset.ready = 1;
