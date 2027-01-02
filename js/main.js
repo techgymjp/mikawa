@@ -50,7 +50,7 @@ function newRound(mode) {
   if (daily && !title) ST = { ...CFG, hits: 3, env: ['ripe', 'dusk', 'frost', 'snow', 'spring'][today() % 5], music: 'sneak', kinds: 'autumn', joke: true, goal: 'throw', backMin: 2.2, backMax: 6 };
   if (title) { ST.env = 'dusk'; ST.joke = true; ST.kinds = 'autumn'; }
   world.set(ST.env);
-  Object.assign(S, { mode, d: title ? 36 : CFG.distance, pressed: false, relT: -9, phase: 'back', pt: title ? 1.6 : backTime(), hits: 0, zones: 0, over: 0, thrown: null, photo: false, zoom: 0, stepT: 0, lz: 0, bell: 0, gun: false, guardT: 2.2, gi: 0, watchT: 0 });
+  Object.assign(S, { mode, d: title ? 16 : CFG.distance, pressed: false, relT: -9, phase: 'back', pt: title ? 1.6 : backTime(), hits: 0, zones: 0, over: 0, thrown: null, photo: false, met: false, zoom: 0, stepT: 0, lz: 0, bell: 0, gun: false, guardT: 2.2, gi: 0, watchT: 0 });
   farmers.reset(colsFor(), ST); lord.reset(); lord.straight = ST.env === 'gate'; birds.oz = 0; birds.land(); ball.visible = false;
   for (const g of guards) { g.g.visible = !!ST.guards && !title; g.st = 'idle'; g.k = 0; }
   B.className = mode; $('n').textContent = CFG.people; [...$('mud').children].forEach((e, i) => { e.className = ''; e.hidden = i >= ST.hits; }); $('mud').hidden = ST.goal !== 'throw' && ST.goal !== 'shoot'; $('bellIcon').hidden = true;
@@ -206,7 +206,7 @@ function step(dt) {
     if (S.over > .5 && Math.random() < dt * 14) bits.burst(lord.g.position.x, .4, lord.g.position.z + 1.5, 3, '#c9ab78', 2.2, 1.6);
     if (S.over > 3.3) finish(true);
   }
-  if (S.mode === 'lose') { S.over += dt; lordStep(dt * .2); if (S.over > 2.6) finish(false); }
+  if (S.mode === 'lose') { S.over += dt; lordStep(dt * .2); if (S.over > 3.2) finish(false); }
 }
 function reached() {
   S.mode = 'win'; S.over = 0; S.pressed = false; farmers.list.forEach(f => { f.moving = ST.goal === 'reach'; }); hint(ST.goal === 'peace' ? 'peace' : 'through'); snd.level(1); snd.frogs(.2);
@@ -243,14 +243,19 @@ function camera(dt, snap) {
   cam.fov = wide ? 40 : 50;
   cam.position.set(0, (wide ? 5.6 : 7.1) - k * .5, back + (wide ? 7.2 : 8.2) - k * .9);
   const far = S.d / CFG.distance; // 近づくほど、少し上を見る
-  const peek = S.mode === 'win' && lord.flee > .5 ? 1 : 0; look.set(0, (wide ? 1.2 : .7) + (1 - far) * 1.0 + (S.mode === 'title' ? wide ? 1.9 : 2.3 : 0) - peek * .6, z - 2.5); cam.lookAt(look); cam.updateProjectionMatrix();
+  if (S.mode === 'title') { cam.fov = wide ? 36 : 43; }
+  const peek = S.mode === 'win' && lord.flee > .5 ? 1 : 0; look.set(0, (wide ? 1.2 : .7) + (1 - far) * 1.0 + (S.mode === 'title' ? wide ? 1.9 : 2.3 : 0) - peek * .6, z - 2.5); cam.lookAt(look);
+  // 負けた時は、家康の顔まで寄る。「目が合いました」
+  if (S.mode === 'lose') { let q = Math.min(1, Math.max(0, (S.over - .35) / .95)); q = q * q * (3 - 2 * q); const g = lord.g.position; face.set(g.x, g.y + 2.215 * LS, g.z + .02); near3.set(g.x + .22, face.y + .03, g.z + (wide ? 2.6 : 3.1)); cam.position.lerp(near3, q); look.lerp(face, q); cam.fov += (20 - cam.fov) * q; cam.lookAt(look); if (S.over > 1.9 && !S.met) S.met = S.shot = true; }
+  cam.updateProjectionMatrix();
 }
+const face = new T.Vector3(), near3 = new T.Vector3();
 
 // ---- 結果 ----
 function photo() { // 家康の頭から下を、縦長に切り取る
   const c = $('photo'), g = gl.domElement, x = c.getContext('2d'), w = Math.min(g.width, g.height * .8), h = w * 1.25;
   if (war.on) pv.set(0, 1, war.az - 7).project(cam); else pv.set(lord.g.position.x, 6, S.lz).project(cam);
-  x.drawImage(g, (g.width - w) / 2, Math.max(0, Math.min(g.height - h, (1 - pv.y) / 2 * g.height - h * .06)), w, h, 0, 0, c.width, c.height); S.photo = true;
+  x.drawImage(g, (g.width - w) / 2, S.met ? (g.height - h) / 2 : Math.max(0, Math.min(g.height - h, (1 - pv.y) / 2 * g.height - h * .06)), w, h, 0, 0, c.width, c.height); S.photo = true;
 }
 let res = null;
 const scores = (() => { try { return JSON.parse(store.get('mikawa.stages')) || {}; } catch { return {}; } })();

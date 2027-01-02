@@ -22,6 +22,12 @@ function face(th, y) {
 }
 const ROWS = () => low() ? [1, .9, .66, .42, .28, .16, .05, -.06, -.16, -.24, -.3, -.36, -.43, -.5, -.6, -.75, -.9, -1]
   : [1, .985, .93, .85, .75, .64, .54, .46, .39, .33, .275, .225, .18, .135, .095, .055, .015, -.025, -.065, -.105, -.15, -.19, -.23, -.265, -.3, -.335, -.37, -.405, -.43, -.455, -.48, -.505, -.54, -.58, -.63, -.68, -.73, -.78, -.84, -.9, -.96, -1];
+// 家康の顔。肖像画や言い伝えにならい、ふっくらしたほお、張ったあご、広めの鼻、大きな目
+function lordFace(th, y) {
+  const [X, Y, Z] = face(th, y), a = Math.abs(X), f = sm(-.1, .75, Math.cos(th));
+  const w = 1.03 + .15 * gs(Y + .055, 0, .042, 1) + .1 * gs(Y + .11, 0, .03, 1);
+  return [X * w, Y, Z + f * (.0075 * gs(a - .044, Y + .044, .026, .028) + .0038 * gs(a - .0155, Y + .0395, .0075, .008) + .0022 * gs(a, Y + .044, .009, .009) + .0024 * gs(a - .033, Y - .003, .015, .01) + .0018 * gs(X, Y + .074, .017, .005) + .005 * gs(X, Y + .128, .034, .011) - .0025 * gs(X, Y + .118, .03, .004))];
+}
 // 顔の前ほど細かい網にする
 export function head(fn = face, rows = ROWS(), seg = low() ? 16 : 40) {
   const pos = [], nor = [], idx = [], at = u => PI * (.34 * u + .66 * u * u * u), E = .004, V = a => new T.Vector3(...a);
@@ -33,14 +39,14 @@ export function head(fn = face, rows = ROWS(), seg = low() ? 16 : 40) {
   const w = seg + 1; for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < seg; j++) { const a = i * w + j, b = a + w; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
 }
-const ears = (c, d) => [-1, 1].flatMap(k => [
-  [P.sculpt(12, 9, (x, y, z) => { const r = Math.hypot(y, z); return [x * .009 - (r < .62 && x * k > 0 ? k * .006 : 0), y * .031 * (1 + y * .08) , z * .0185 * (1 + y * .25)]; }), c, [k * .1, -.006, -.014], [0, k * -.42, k * .1], , FACE],
+const ears = (c, d = 1) => [-1, 1].flatMap(k => [
+  [P.sculpt(12, 9, (x, y, z) => { const r = Math.hypot(y, z); return [x * .009 - (r < .62 && x * k > 0 ? k * .006 : 0), y * .031 * (1 + y * .08) * (d > 1 ? 1.16 : 1), z * .0185 * (1 + y * (d > 1 ? -.02 : .25)) * d]; }), c, [k * (d > 1 ? .104 : .1), d > 1 ? -.014 : -.006, -.014], [0, k * -.42, k * .1], , FACE],
 ]);
 // 頭ひとつ。原点は首の上、頭の中心は y=.15
-export const headParts = (c = SKINC, hair = true) => {
+export const headParts = (c = SKINC, hair = true, lord = false) => {
   const up = a => [a[0], a[1], [(a[2] || [0, 0, 0])[0], (a[2] || [0, 0, 0])[1] + .15, (a[2] || [0, 0, 0])[2]], a[3], a[4], a[5]];
   const cap = (th, y) => { const z = Math.cos(th), lim = z > .35 ? .5 : z > .1 ? .5 - (.35 - z) / .25 * .42 : z > -.25 ? .08 - (.1 - z) * .6 : -.5, yy = Math.max(y, lim), p = face(th, yy), t = .985 + .07 * sm(-.01, .2, y - lim); return [p[0] * t, p[1] * (1 + .05 * sm(.3, 1, y)), p[2] * t - .002]; };
-  return [[head(), c, , , , FACE], ...ears(c), ...(hair ? [[head(cap, low() ? [1, .8, .6, .44, .24, .04, -.16, -.5, -.6] : [1, .96, .88, .78, .68, .58, .5, .4, .3, .18, .06, -.06, -.18, -.3, -.42, -.5, -.6], low() ? 13 : 34), '#17110f', , , , HAIR]] : [])].map(up);
+  return [[head(lord ? lordFace : face), c, , , , FACE], ...ears(c, lord ? 1.14 : 1), ...(hair ? [[head(cap, low() ? [1, .8, .6, .44, .24, .04, -.16, -.5, -.6] : [1, .96, .88, .78, .68, .58, .5, .4, .3, .18, .06, -.06, -.18, -.3, -.42, -.5, -.6], low() ? 13 : 34), '#17110f', , , , HAIR]] : [])].map(up);
 };
 // はちまき。よじれと、後ろの結び目
 export const band = () => {
@@ -144,11 +150,11 @@ export const lordHead = () => {
   const cut = (g, f) => { const p = g.attributes.position, ix = []; for (let i = 0; i < g.index.count; i += 3) { const t = [0, 1, 2].map(j => g.index.getX(i + j)); if (t.every(j => f(p.getX(j), p.getY(j), p.getZ(j)))) ix.push(...t); } g.setIndex(ix); return g; };
   const inv = (g, u) => { if (!u) return g; const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } const n = g.attributes.normal; for (let i = 0; i < n.array.length; i++) n.array[i] *= -1; return g; };
   const bowl = (r, lo) => P.sculpt(40, 26, (x, y, z) => { const Y = Math.max(y, lo); return [x * .1155 * r * (y < lo ? .98 : 1), (Y > 0 ? Math.pow(Y, .88) : Y) * .118 * r, z * (z > 0 ? .139 : .152) * r]; });
-  return [...headParts(FAIR, false),
+  return [...headParts(FAIR, false, true),
     // 頭形（ずなり）のかぶと。一枚板をかぶせた形で、飾りは付けない
-    [bowl(1, -.1), G, [0, .196, -.002], , , SG], [cut(bowl(1.022, -.05), (x, y, z) => Math.abs(x) < .04 && z > -.13), G, [0, .196, -.002], , , SG],
-    [P.sculpt(36, 8, (x, y, z) => { const q = Math.max(0, z); return [x * .122, y * .006 - .012 * q * q - .02 * x * x, z > 0 ? q ** .7 * .05 + .116 * Math.sqrt(1 - x * x * .93) : z * .02 + .1 * Math.sqrt(1 - x * x * .93)]; }), G, [0, .2, -.002], , , SG],
-    [P.loft([[0, .196, -.002, .1185, .1415], [0, .203, -.002, .1195, .1425], [0, .21, -.002, .117, .14]], 40), G2, , , , SG],
+    [bowl(1, -.1), G, [0, .203, -.002], , , SG], [cut(bowl(1.022, -.05), (x, y, z) => Math.abs(x) < .04 && z > -.13), G, [0, .203, -.002], , , SG],
+    [P.sculpt(36, 8, (x, y, z) => { const q = Math.max(0, z); return [x * .122, y * .006 - .012 * q * q - .02 * x * x, z > 0 ? q ** .7 * .05 + .116 * Math.sqrt(1 - x * x * .93) : z * .02 + .1 * Math.sqrt(1 - x * x * .93)]; }), G, [0, .207, -.002], , , SG],
+    [P.loft([[0, .203, -.002, .1185, .1415], [0, .21, -.002, .1195, .1425], [0, .217, -.002, .117, .14]], 40), G2, , , , SG],
     // しころ 五段
     ...[1, 0].map(u => Array.from({ length: 5 }, (_, i) => [inv(cut(P.cyl(1, 1.06, 1, 44, true), (x, y, z) => z < .5 - i * .06), u), u ? '#4a3518' : i % 2 ? G : '#d69d37', [0, .18 - i * .031, -.012 - i * .006], [.1, 0, 0], [.1205 + i * .0125 - u * .002, .038, .146 + i * .0115 - u * .002], u ? FABRIC : SG])).flat(),
     ...Array.from({ length: 4 }, (_, i) => Array.from({ length: 17 }, (_, j) => { const a = PI * .36 + j / 16 * PI * 1.28; return [P.box(.005, .016, .004), BK, [Math.sin(a) * (.1275 + i * .0128), .165 - i * .031 - Math.cos(a) * .012, -.012 - i * .006 + Math.cos(a) * (.154 + i * .0118)], [0, a, 0], , FABRIC]; })).flat(),
@@ -166,3 +172,33 @@ export const lordLegs = () => [-1, 1].flatMap(k => {
 });
 // まげ。後ろでひもをかけ、茶せんのように立てる
 export const mage = () => [[P.loft([[0, .1, -.1, .034, .02], [0, .135, -.108, .019, .018], [0, .158, -.116, .013, .013], [0, .185, -.128, .016, .017], [0, .215, -.15, .025, .023], [0, .226, -.165, .018, .015]], 9), '#17110f', , , , HAIR], [P.cyl(.0165, .0175, .018, 9), '#c8b68c', [0, .152, -.114], [-.3, 0, 0], , FABRIC]].map(a => [a[0], a[1], [(a[2] || [0, 0, 0])[0], (a[2] || [0, 0, 0])[1] + .15, (a[2] || [0, 0, 0])[2]], a[3], a[4], a[5]]);
+
+// 金の扇の馬印
+export const fan = (disc) => {
+  const n = 22, A = 1.12, R = .78, r0 = .16, pos = [], idx = [];
+  for (let s = 0; s < 2; s++) for (let i = 0; i <= n; i++) { const a = -A + i / n * A * 2, z = (i % 2 ? .016 : -.016) + (s ? -.004 : .004); for (const q of [r0, R]) pos.push(Math.sin(a) * q, Math.cos(a) * q, z); }
+  for (let i = 0; i < n; i++) { const a = i * 2, b = a + (n + 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3, b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+  let g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g = g.toNonIndexed(); g.computeVertexNormals();
+  const Y = 2.75, L = [[g, G, [0, Y, 0], , , SG], [P.cyl(.02, .024, Y + .1, 8), BK, [0, (Y + .1) / 2, -.02], , , PLATE], [P.ball(.035, 10, 8), G2, [0, Y + .03, 0], , , SG]];
+  for (let i = 0; i < 7; i++) { const a = -A + i / 6 * A * 2; L.push([P.box(.014, r0 + .12, .01), '#3a2a1c', [Math.sin(a) * .11, Y + Math.cos(a) * .11, 0], [0, 0, -a], , WOOD]); }
+  if (disc) for (const k of [-1, 1]) L.push([P.cyl(.17, .17, .006, 28), '#b3261e', [0, Y + .48, k * .024], [PI / 2, 0, 0], , FABRIC]);
+  return L;
+};
+// 家康とは別人の、ひとりだけの人（家来や従者）に使う
+export const plain = (list, cloth) => list.map(a => a[5] === FACE ? [a[0], a[1], a[2], a[3], a[4], 9.2] : a[5] === CLOTH ? [a[0], cloth, a[2], a[3], a[4], FABRIC] : a);
+const Q0 = new T.Quaternion(), RX = (x, y = 0, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
+// 馬印を持つ従者。胴・足2本
+export const bearer = (disc) => {
+  const C = '#5a3b34', arms = [-1, 1].flatMap(k => { const up = RX(k > 0 ? -.75 : -.35, 0, k > 0 ? -.35 : .45), sh = new T.Vector3(k * .168, .375, 0), el = new T.Vector3(0, -.29, 0).applyQuaternion(up).add(sh); return [...xf(footArm(), sh.toArray(), up), ...xf(footFore(), el.toArray(), up.clone().multiply(RX(k > 0 ? -1.35 : -1.45)))]; });
+  return { top: plain([...xf([...footDo(), ...arms, ...xf([...headParts(), ...jingasa()], [0, .472, .004], Q0, .88)], [0, .825, 0], Q0), ...xf(fan(disc), [.02, .12, .33], Q0)], C),
+    leg: k => plain([...xf(thigh(), [0, 0, 0], RX(-.06)), ...xf(footShin(), [0, -.415, .02], RX(.08))], '#3a3431') };
+};
+// 三つ葉葵。1560年から旗に使ったと伝わる。白い旗に描く
+export const aoiFlag = () => {
+  const c = document.createElement('canvas'); c.width = 96; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#e9e2d2'; x.fillRect(0, 0, 96, 256);
+  x.fillStyle = '#d8cfbb'; for (let i = 0; i < 256; i += 5) x.fillRect(0, i, 96, 1); x.fillStyle = '#26221f'; x.fillRect(0, 196, 96, 9); x.fillRect(0, 214, 96, 9);
+  x.translate(48, 88); x.strokeStyle = '#26221f'; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 38, 0, 7); x.stroke();
+  for (let i = 0; i < 3; i++) { x.save(); x.rotate(i * Math.PI * 2 / 3); x.translate(0, -19); x.fillStyle = '#26221f'; x.beginPath(); x.moveTo(0, 16); x.bezierCurveTo(-9, 12, -19, 4, -17, -5); x.bezierCurveTo(-15, -13, -5, -14, 0, -6); x.bezierCurveTo(5, -14, 15, -13, 17, -5); x.bezierCurveTo(19, 4, 9, 12, 0, 16); x.fill();
+    x.strokeStyle = '#e9e2d2'; x.lineWidth = 1.1; for (const k of [-12, -6, 0, 6, 12]) { x.beginPath(); x.moveTo(0, -4); x.quadraticCurveTo(k * .7, 0, k * .75, 9 - Math.abs(k) * .55); x.stroke(); } x.restore(); }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+};

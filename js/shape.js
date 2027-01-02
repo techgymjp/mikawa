@@ -8,7 +8,7 @@ const m4 = new T.Matrix4(), e3 = new T.Euler(), q4 = new T.Quaternion(), v3 = ne
 // 8 は笠の編み目
 // 質感の種類。0 肌 / 1 布（人ごとに色が変わる） / 2 金のよろい / 3 わら・縄 / 4 毛 / 5 地面と草 / 6 木・土壁 / 7 無地の布
 export const SKIN = 0, CLOTH = 1, GOLD = 2, STRAW = 3, HAIR = 4, EARTH = 5, WOOD = 6, FABRIC = 7, FACE = 9, PLATE = 10;
-export const look = { value: new T.Vector3(1, 1, -.01) }; // ひとりだけの顔（家康）：肌の色、目の開き、ひげと年
+export const look = { value: new T.Vector3(.95, 1.1, -.01) }; // ひとりだけの顔（家康）：肌の色、目の開き、ひげと年
 
 export const P = {
   box: (...a) => new T.BoxGeometry(...a), ball: (r, a = 12, b = 8) => new T.SphereGeometry(r, q(a), q(b)),
@@ -64,7 +64,7 @@ return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+v
 const FACEGL = `float gEye=0.;
 float ln(float d,float w){float a=fwidth(d)+.0003;return 1.-smoothstep(w-a*.5,w+a,abs(d));}
 vec3 paint(vec3 c,vec3 p){
- float tone=vF.x,op=vF.y,age=vF.z,s=fract(vS*.618+.13),s2=fract(vS*.377+.4),ax=abs(p.x),y=p.y,fr=smoothstep(.01,.06,p.z),px=fwidth(p.y);
+ vec3 F=vK>9.1?vec3(.75,1.,.35):vF;float tone=F.x,op=F.y,age=F.z,s=fract(vS*.618+.13),s2=fract(vS*.377+.4),ax=abs(p.x),y=p.y,fr=smoothstep(.01,.06,p.z),px=fwidth(p.y);
  c*=mix(vec3(.76,.68,.62),vec3(1.06,1.05,1.05),tone);
  c*=1.+.16*(vn(p*22.+vS)-.5);
  // 血色と、くぼみの影
@@ -78,11 +78,16 @@ vec3 paint(vec3 c,vec3 p){
  // ひげ。そり残しから、口ひげ・あごひげまで
  float bd=max(0.,age*1.3-.25),zone=max(smoothstep(-.05,-.06,y)*smoothstep(.03,.018,ax)*smoothstep(-.061,-.055,y+.0),smoothstep(-.076,-.094,y+ax*.15))*smoothstep(-.145,-.12,y);
  float st=vn(vec3(p.x*900.,y*260.,p.z*600.));c=mix(c,vec3(.05,.042,.04),fr*zone*clamp(.16+bd*.55+(st-.5)*(.25+bd*1.1),0.,.86)*step(.12,age+.0));
+ // 家康の、細い口ひげと、あごの小さなひげ
+ float ld=step(age,-.001),mx=(ax-.0035)/.0295,my=y+.0545+.0035*mx+.0075*mx*mx,hr=vn(vec3((ax*1.2+y*.5)*900.,(y-ax*.3)*220.,3.));
+ float mu=(1.-smoothstep(.0014,.0027+px*.4,abs(my)+.0016*max(0.,mx-.3)))*smoothstep(-.03,.1,mx)*smoothstep(1.04,.8,mx);
+ float go=1.-smoothstep(.55,1.1,length(vec2(ax/(.0125-.25*max(0.,-.104-y)),(y+.118)/.0165)));go=max(go,.75*(1.-smoothstep(.5,1.1,length(vec2(ax/.0055,(y+.0845)/.0045)))));
+ c=mix(c,vec3(.04,.03,.026),ld*fr*clamp(max(mu,go)*(.55+.75*hr),0.,.93));
  // まゆ。毛の流れ
  float bx=(ax-.0335)/.0215,by=y-(.0265+.0035*s2)-.0045*(1.-bx*bx)+.004*max(0.,bx),bw=mix(.0052,.0022,smoothstep(-.6,1.,bx))*(.8+.5*s);
- float lord=step(age,-.001);by-=lord*.0032*bx;bw*=1.+lord*.25;
+ float lord=step(age,-.001);by-=lord*(.0042*bx-.0014);bw*=1.+lord*.22;
  float br=(1.-smoothstep(bw*.55,bw+px*.5,abs(by)))*smoothstep(1.08,.85,abs(bx));
- c=mix(c,vec3(.035,.026,.022),fr*br*(.72+.35*(vn(vec3((ax+by*1.4)*700.,y*160.,1.))-.5)));
+ c=mix(c,vec3(.035,.026,.022),fr*br*(.72+.22*lord+.35*(vn(vec3((ax+by*1.4)*700.,y*160.,1.))-.5)));
  // 唇
  float up=-.0665+.0062*(1.-pow(ax/.0225,2.))-.0016*exp(-pow(ax/.0045,2.)),lo=-.0665-.0088*(1.-pow(ax/.0205,2.));
  float lip=smoothstep(-px*.6,px*.6,up-y)*smoothstep(-px*.6,px*.6,y-lo)*smoothstep(.0235,.02,ax);
@@ -90,7 +95,7 @@ vec3 paint(vec3 c,vec3 p){
  // 鼻の穴
  c*=1.-.72*fr*(1.-smoothstep(.55,1.1,length(vec2((ax-.0078)/.0042,(y+.0478)/.0024))));
  // 目
- float ex=(ax-.0335)/.0158,q=1.-ex*ex;
+ float ex=(ax-.0335-.0006*lord)/(.0158+.0016*lord),q=1.-ex*ex;
  float U=.0035+(.0062+.0012*s)*op*sqrt(max(0.,q))*(1.-.16*ex),D=.0025-.0040*min(1.,op)*max(0.,q)+.0008*ex;
  if(op<.3)U=D+.0002;
  float in_=smoothstep(-px*.5,px*.5,U-y)*smoothstep(-px*.5,px*.5,y-D)*step(0.,q)*fr;

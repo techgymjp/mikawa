@@ -90,7 +90,7 @@ export class Battle {
     } else if (st.goal === 'fort' && this.won) this.fence.rotation.x = -Math.min(1.45, this.over * 2.2);
     snd.level(1);
   }
-  enterLord() { this.lordIn = true; const g = this.lord.g; g.visible = true; g.position.set(r(-3, 3), .05, Math.max(-28, this.az - 19)); g.rotation.y = 0; snd.play('gallop', .7); this.spawn(5, 0, 0); }
+  enterLord() { this.lordIn = true; const g = this.lord.g; g.visible = true; g.position.set(r(-3, 3), .05, Math.max(-28, this.az - 19)); g.rotation.y = 0; this.lord.fresh = true; snd.play('gallop', .7); this.spawn(5, 0, 0); }
   units(dt, A, E, n, moving) {
     let rank = 0; const all = this.all ||= []; all.length = 0;
     for (const u of A) if (u.state === 'on') { u.rank = rank++; all.push(u); } for (const u of E) if (u.state === 'on') { if (u.side === 0) u.rank = rank++; all.push(u); }

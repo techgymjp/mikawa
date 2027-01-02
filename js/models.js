@@ -46,7 +46,7 @@ function foeParts() {
     torso: [merge(Pe.footDo()), 1], thigh: [merge(Pe.thigh()), 2], arm: [merge(Pe.footArm()), 2], fore: [merge(Pe.footFore()), 2], shin: [merge(Pe.footShin()), 2], hat: [merge(Pe.jingasa()), 1],
     spear: [merge([[P.cyl(.014, .017, 2.7, 6), '#54402f', [0, .45, 0], , , WOOD], [P.loft([[0, 1.78, 0, .012, .008], [0, 1.86, 0, .024, .009], [0, 2.08, 0, .002, .002]], 6), '#d5dade', , , , GOLD]]), 1],
     bale: [merge([[P.loft([[0, -.3, 0, .12, .1], [0, -.05, 0, .07, .07], [0, .2, 0, .13, .1], [0, .34, 0, .03, .03]], 9), '#e0bd62', , , , STRAW], [P.cyl(.078, .078, .05, 9, true), '#8a6d35', [0, -.04, 0], , , STRAW]]), 1],
-    cloth: [(() => { const g = new T.PlaneGeometry(.34, .9, 3, 5); g.translate(.18, 1.6, 0); return g; })(), 1, new T.MeshLambertMaterial({ color: '#e4dccb', side: T.DoubleSide })],
+    cloth: [(() => { const g = new T.PlaneGeometry(.34, .9, 3, 5); g.translate(.18, 1.6, 0); return g; })(), 1, new T.MeshLambertMaterial({ map: Pe.aoiFlag(), side: T.DoubleSide })],
     pole: [merge([[P.cyl(.01, .013, 1.7, 5), '#3a2f28', [0, 1.2, 0], , , WOOD], [P.cyl(.008, .008, .36, 5), '#3a2f28', [.17, 2.05, 0], [0, 0, PI / 2], , WOOD]]), 1],
   };
 }
@@ -294,10 +294,12 @@ export class Lord {
       [P.loft([[0, -.79, back ? .0 : .025, .045, .05], [0, -.92, back ? .025 : .05, .066, .078]], 10), '#1b1513', , , , WOOD]];
     this.legs = [[-.16, .46, 0], [.16, .46, 0], [-.17, -.62, 1], [.17, -.62, 1]].map(([x, z, b]) => M(leg(b), [x, .93, z], g));
     this.tail = M(Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, q = .012 * Math.sqrt(i), x = Math.sin(a) * q, z = Math.cos(a) * q, l = .82 + (i * 7 % 6) * .035; return [P.loft([[x * .4, .04, .06, .018, .018], [x, .0, -.05 + z, .022, .022], [x * 2, -.16 * l, -.1 + z * 1.4, .022, .02], [x * 2.4, -.45 * l, -.09 + z * 1.6, .018, .016], [x * 2, -.95 * l, -.04 + z, .003, .003]], 7), i % 3 ? mane : '#241915', , , , HAIR]; }), [0, 1.33, -.9], g);
-    this.torso = new T.Group(); this.torso.position.set(0, 1.58, -.02); g.add(this.torso);
+    this.torso = new T.Group(); this.torso.position.set(0, 1.58, -.02); this.torso.scale.set(1.07, 1, 1.1); g.add(this.torso);
     M(Pe.lordArmor(), [0, 0, 0], this.torso);
-    this.head = new T.Group(); this.head.position.set(0, .495, .012); this.head.scale.setScalar(1.06); this.torso.add(this.head);
+    this.head = new T.Group(); this.head.position.set(0, .495, .012); this.head.scale.set(1.08, 1.02, 1.08); this.torso.add(this.head);
     M(Pe.lordHead(), [0, 0, 0], this.head); detail(.58);
+    // 金の扇の馬印を持つ従者。家康のそばについて歩く
+    detail(.5); const B = this.aide = new T.Group(); B.scale.setScalar(1.12); scene.add(B); const bp = Pe.bearer(true); M(bp.top, [0, 0, 0], B); this.aideLegs = [-1, 1].map(k => M(bp.leg(k), [k * .088, .825, 0], B));
     // 合図のしるし
     this.mark = new T.Mesh(merge([-1, 0, 1].map(a => [P.box(.05, .26, .02), '#fff6c8', [a * .2, .1 - Math.abs(a) * .05, 0], [0, 0, -a * .55]])), new T.MeshBasicMaterial({ vertexColors: true, fog: false }));
     this.mark.position.set(0, 3.25, 0); this.mark.scale.setScalar(1.7); g.add(this.mark);
@@ -310,19 +312,28 @@ export class Lord {
     });
     this.reset();
   }
-  reset() { this.turn = 0; this.bow = 0; this.shake = 0; this.flee = 0; this.g.position.set(0, .28, 0); this.g.rotation.set(0, PI, 0); this.riding = 0; this.splats.forEach(s => { s.visible = false; s.scale.setScalar(1); }); this.hits = 0; }
+  reset() { this.fresh = true; this.turn = 0; this.bow = 0; this.shake = 0; this.flee = 0; this.g.position.set(0, .28, 0); this.g.rotation.set(0, PI, 0); this.riding = 0; this.splats.forEach(s => { s.visible = false; s.scale.setScalar(1); }); this.hits = 0; }
   // 当たった場所に泥を残す。dx は画面の左右
   splat(dx, dy) {
     const s = this.splats[this.hits++]; if (!s) return;
     const th = Math.asin(Math.max(-.9, Math.min(.9, dx / (.353 * LS)))) - this.g.rotation.y - this.torso.rotation.y; // 画面側を向いている面
     s.position.set(Math.sin(th) * .25, .3 + dy, Math.cos(th) * .19); s.rotation.set(0, th, 0); s.visible = true; this.shake = 1;
   }
+  // 従者は、馬の左後ろへ歩いてついていく
+  follow(dt, t, snap) {
+    const a = this.aide, g = this.g, r = g.rotation.y, x = g.position.x + Math.cos(r) * 1.35 - Math.sin(r) * .7, z = g.position.z - Math.sin(r) * 1.35 - Math.cos(r) * .7, dx = x - a.position.x, dz = z - a.position.z, d = Math.hypot(dx, dz);
+    a.visible = g.visible; const v = snap || d > 12 && !this.flee ? d : Math.min(d, dt * Math.min(5, d * 4)); if (d > .001) { a.position.x += dx / d * v; a.position.z += dz / d * v; }
+    const w = snap ? 0 : Math.min(1, v / Math.max(dt, .001) / 1.5); this.aw = (this.aw || 0) + (w - (this.aw || 0)) * Math.min(1, dt * 8); a.position.y = (g.position.y > .2 ? .23 : 0) + Math.abs(Math.sin(t * 9)) * .04 * this.aw;
+    let q = (this.flee > .5 ? Math.atan2(dx, dz) : r) - a.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); a.rotation.y += snap ? q : q * Math.min(1, dt * 5); a.rotation.z = Math.sin(t * 1.3) * .012;
+    this.aideLegs.forEach((l, i) => { l.rotation.x = Math.sin(t * 9 + i * PI) * .6 * this.aw; });
+  }
   update(dt, t, cue) {
+    this.follow(dt, t, this.fresh); this.fresh = false;
     const k = this.turn * this.turn * (3 - 2 * this.turn), f = this.flee;
     this.torso.rotation.y = k * 1.95; this.head.rotation.y = k * (PI - 1.95);
     this.shake = Math.max(0, this.shake - dt * 1.8);
     this.torso.rotation.z = Math.sin(t * 42) * this.shake * .18; this.torso.rotation.x = f ? .5 : this.shake * .25; this.head.rotation.x = this.bow * .5;
-    look.value.y = 1 + k * .16; // 振り向くと、目を見開く
+    look.value.y = 1.1 + k * .18; // 振り向くと、目を見開く
     const e = cue ? Math.sin(t * 48) * .6 : Math.sin(t * 1.7) * .06;
     this.ears[0].rotation.z = .2 + e; this.ears[1].rotation.z = -.2 + e; this.ears[0].rotation.x = this.ears[1].rotation.x = cue ? -.4 : 0;
     this.neck.rotation.x = cue ? -.18 : f ? .2 + Math.sin(t * 20) * .1 : Math.sin(t * 1.1) * .05 + .06;

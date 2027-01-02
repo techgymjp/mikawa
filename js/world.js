@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.min.js';
-import { headParts, jingasa } from './people.js';
+import { headParts, jingasa, plain } from './people.js';
 import { merge, mat, fine, textured, P, phone, NOISE, STRAW, EARTH, WOOD, HAIR, FABRIC, GOLD } from './shape.js';
 
 const r = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
@@ -254,7 +254,7 @@ export class Guard {
       ...(friend ? [[P.loft([[0, 1.95, 0, .03, .03], [0, 1.75, 0, .09, .09], [0, 1.5, 0, .11, .11], [0, 1.38, 0, .09, .09]], 8), '#d3b262', [.23, 0, .3], , , STRAW], [P.cyl(.045, .045, .04, 8), '#8a6d35', [.23, 1.88, .3], , , STRAW]] : []),
     ], [0, 0, 0], t);
     const h = this.h = new T.Group(); h.position.y = .5; t.add(h); h.scale.setScalar(.92);
-    M([...headParts(), ...jingasa()], [0, 0, 0], h);
+    M(plain([...headParts(), ...jingasa()]), [0, 0, 0], h);
     this.st = 'idle'; this.pt = 0; this.k = 0;
   }
   update(dt, t, z) {
