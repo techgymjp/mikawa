@@ -33,7 +33,7 @@ export const CFG = {
 // 8つの場面。実際の一揆の順番に並べる。書いてない数字は CFG と同じ
 // env：景色（world.js） / music：曲 / deadly：見つかった人が倒れる / goal：throw 投げる、shoot 撃つ、reach たどり着く、peace 和睦
 export const STAGES = [
-  { env: 'ripe', helm: 'fern', music: 'sneak', kinds: 'autumn', joke: true, goal: 'throw' },
+  { env: 'ripe', suit: 'fern', music: 'sneak', kinds: 'autumn', joke: true, goal: 'throw' },
   { env: 'dusk', music: 'sneak', chant: .5, kinds: 'autumn', joke: true, goal: 'throw', bell: .6, backMin: 2.6, backMax: 5 },
   { env: 'frost', music: 'sneak', kinds: 'winter', joke: true, goal: 'throw', guards: true, backMin: 4, backMax: 7 },
   // 合戦。waves は [この z より奥へ進むと出る, 人数, そのうち弓, わら束の家来]

@@ -269,7 +269,7 @@ export class Lord {
     const H = (x, c = coat) => [P.loft(x, 16), c, , , , HAIR];
     this.body = M([
       [P.loft([[0, 1.2, -.93, .03, .05], [0, 1.2, -.9, .12, .14], [0, 1.19, -.84, .2, .22], [0, 1.18, -.74, .26, .285], [0, 1.17, -.6, .285, .315], [0, 1.15, -.42, .285, .325], [0, 1.11, -.2, .295, .33], [0, 1.09, .0, .305, .34], [0, 1.1, .2, .29, .345], [0, 1.12, .36, .265, .345], [0, 1.15, .52, .23, .315], [0, 1.18, .66, .165, .24], [0, 1.2, .74, .06, .1]], 34,
-        (w, y, z) => { const c = Math.abs(Math.cos(w)), d = Math.sin(w), q = (a, b) => Math.exp(-(((z - a) / b) ** 2)); return 1 + c * c * (.13 * q(.44, .13) * (d > -.5 ? 1 : .4) + .17 * q(-.66, .17) * (d > -.7 ? 1 : .5) - .05 * q(-.38, .1)) + (d > .55 ? .05 * q(.55, .12) * (1 - c) : 0) + .012 * c * Math.sin(z * 38) * q(0, .25); }), coat, , , , HAIR], ...Pe.lordLegs(),
+        (w, y, z) => { const c = Math.abs(Math.cos(w)), d = Math.sin(w), q = (a, b) => Math.exp(-(((z - a) / b) ** 2)); return 1 + c * c * (.13 * q(.44, .13) * (d > -.5 ? 1 : .4) + .17 * q(-.66, .17) * (d > -.7 ? 1 : .5) - .05 * q(-.38, .1)) + (d > .55 ? .05 * q(.55, .12) * (1 - c) : 0) + .012 * c * Math.sin(z * 38) * q(0, .25); }), coat, , , , HAIR],
       ...[-1, 1].flatMap(k => [
         // 鞍の下の布、足、すね当て、あぶみ
         [P.sculpt(12, 8, (x, y, z) => [x * .05, y * .25, Math.sign(z) * Math.abs(z) ** .5 * .29]), lac, [k * .325, 1.15, -.05], [0, 0, k * .12], , FABRIC], [P.box(.03, .03, .54), gold, [k * .36, .93, -.05], , , GOLD],
@@ -295,9 +295,10 @@ export class Lord {
     this.legs = [[-.16, .46, 0], [.16, .46, 0], [-.17, -.62, 1], [.17, -.62, 1]].map(([x, z, b]) => M(leg(b), [x, .93, z], g));
     this.tail = M(Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, q = .012 * Math.sqrt(i), x = Math.sin(a) * q, z = Math.cos(a) * q, l = .82 + (i * 7 % 6) * .035; return [P.loft([[x * .4, .04, .06, .018, .018], [x, .0, -.05 + z, .022, .022], [x * 2, -.16 * l, -.1 + z * 1.4, .022, .02], [x * 2.4, -.45 * l, -.09 + z * 1.6, .018, .016], [x * 2, -.95 * l, -.04 + z, .003, .003]], 7), i % 3 ? mane : '#241915', , , , HAIR]; }), [0, 1.33, -.9], g);
     this.torso = new T.Group(); this.torso.position.set(0, 1.58, -.02); this.torso.scale.set(1.07, 1, 1.1); g.add(this.torso);
-    M(Pe.lordArmor(), [0, 0, 0], this.torso);
+    // 具足は2種類。場面に合わせて替える
+    const O = [0, 0, 0], suit = (f, hm) => [M(Pe.lordLegs(f), O, this.body), M(Pe.lordArmor(f), O, this.torso), M(hm, O, this.head)];
     this.head = new T.Group(); this.head.position.set(0, .495, .012); this.head.scale.set(1.08, 1.02, 1.08); this.torso.add(this.head);
-    const hd = Pe.lordHead(); M(hd.face, [0, 0, 0], this.head); this.helms = { gold: M(hd.gold, [0, 0, 0], this.head), fern: M(hd.fern, [0, 0, 0], this.head) }; this.helm('gold'); detail(.58);
+    const hd = Pe.lordHead(); M(hd.face, [0, 0, 0], this.head); this.suits = { gold: suit(false, hd.gold), fern: suit(true, hd.fern) }; this.wear('gold'); detail(.58);
     // 金の扇の馬印を持つ従者。家康のそばについて歩く
     detail(.5); const B = this.aide = new T.Group(); B.scale.setScalar(1.12); scene.add(B); const bp = Pe.bearer(true); M(bp.top, [0, 0, 0], B); this.aideLegs = [-1, 1].map(k => M(bp.leg(k), [k * .088, .825, 0], B));
     // 合図のしるし
@@ -312,7 +313,7 @@ export class Lord {
     });
     this.reset();
   }
-  helm(k) { for (const h in this.helms) this.helms[h].visible = h === k; }
+  wear(k) { for (const n in this.suits) for (const m of this.suits[n]) m.visible = n === k; }
   reset() { this.fresh = true; this.turn = 0; this.bow = 0; this.shake = 0; this.flee = 0; this.g.position.set(0, .28, 0); this.g.rotation.set(0, PI, 0); this.riding = 0; this.splats.forEach(s => { s.visible = false; s.scale.setScalar(1); }); this.hits = 0; }
   // 当たった場所に泥を残す。dx は画面の左右
   splat(dx, dy) {

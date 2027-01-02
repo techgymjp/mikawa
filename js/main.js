@@ -51,7 +51,7 @@ function newRound(mode) {
   if (title) { ST.env = 'dusk'; ST.joke = true; ST.kinds = 'autumn'; }
   world.set(ST.env);
   Object.assign(S, { mode, d: title ? 16 : CFG.distance, pressed: false, relT: -9, phase: 'back', pt: title ? 1.6 : backTime(), hits: 0, zones: 0, over: 0, thrown: null, photo: false, met: false, zoom: 0, stepT: 0, lz: 0, bell: 0, gun: false, guardT: 2.2, gi: 0, watchT: 0 });
-  farmers.reset(colsFor(), ST); lord.reset(); lord.helm(ST.helm || 'gold'); lord.straight = ST.env === 'gate'; birds.oz = 0; birds.land(); ball.visible = false;
+  farmers.reset(colsFor(), ST); lord.reset(); lord.wear(ST.suit || 'gold'); lord.straight = ST.env === 'gate'; birds.oz = 0; birds.land(); ball.visible = false;
   for (const g of guards) { g.g.visible = !!ST.guards && !title; g.st = 'idle'; g.k = 0; }
   B.className = mode; $('n').textContent = CFG.people; [...$('mud').children].forEach((e, i) => { e.className = ''; e.hidden = i >= ST.hits; }); $('mud').hidden = ST.goal !== 'throw' && ST.goal !== 'shoot'; $('bellIcon').hidden = true;
   hint(mode === 'play' ? 'hold' : ''); $('call').className = ''; farmers.list.forEach(f => f.holdBall = false);
@@ -246,7 +246,7 @@ function camera(dt, snap) {
   if (S.mode === 'title') { cam.fov = wide ? 36 : 43; }
   const peek = S.mode === 'win' && lord.flee > .5 ? 1 : 0; look.set(0, (wide ? 1.2 : .7) + (1 - far) * 1.0 + (S.mode === 'title' ? wide ? 1.9 : 2.3 : 0) - peek * .6, z - 2.5); cam.lookAt(look);
   // 負けた時は、家康の顔まで寄る。「目が合いました」
-  if (S.mode === 'lose') { let q = Math.min(1, Math.max(0, (S.over - .35) / .95)); q = q * q * (3 - 2 * q); const g = lord.g.position; const fern = ST.helm === 'fern' ? 1 : 0; face.set(g.x, g.y + (2.215 + fern * .07) * LS, g.z + .02); near3.set(g.x + .22, face.y + .03, g.z + (wide ? 2.6 : 3.1) * (1 + fern * .42)); cam.position.lerp(near3, q); look.lerp(face, q); cam.fov += (20 - cam.fov) * q; cam.lookAt(look); if (S.over > 1.9 && !S.met) S.met = S.shot = true; }
+  if (S.mode === 'lose') { let q = Math.min(1, Math.max(0, (S.over - .35) / .95)); q = q * q * (3 - 2 * q); const g = lord.g.position; const fern = ST.suit === 'fern' ? 1 : 0; face.set(g.x, g.y + (2.215 + fern * .07) * LS, g.z + .02); near3.set(g.x + .22, face.y + .03, g.z + (wide ? 2.6 : 3.1) * (1 + fern * .42)); cam.position.lerp(near3, q); look.lerp(face, q); cam.fov += (20 - cam.fov) * q; cam.lookAt(look); if (S.over > 1.9 && !S.met) S.met = S.shot = true; }
   cam.updateProjectionMatrix();
 }
 const face = new T.Vector3(), near3 = new T.Vector3();
