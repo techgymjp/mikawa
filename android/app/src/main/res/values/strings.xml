@@ -4,6 +4,6 @@
     <string name="title_activity_main">Freeze! Samurai</string>
     <string name="package_name">jp.techgym.mikawa</string>
     <string name="custom_url_scheme">jp.techgym.mikawa</string>
-    <!-- Google 公式のテスト用アプリ ID。AdMob に登録したら、本番のアプリ ID に差し替える -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- AdMob のアプリ ID -->
+    <string name="admob_app_id">ca-app-pub-6411535997477460~5429310553</string>
 </resources>
